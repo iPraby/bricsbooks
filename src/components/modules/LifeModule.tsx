@@ -134,11 +134,43 @@ export function LifeModule() {
   const [tripDest, setTripDest] = useState<BricsCountry>("UAE");
   const [tripDays, setTripDays] = useState(5);
   const [tripStyle, setTripStyle] = useState("Cultural & Heritage");
-  const [generatedItinerary, setGeneratedItinerary] = useState<string[]>([
-    "Day 1: Arrival & BricsID Express Check-in • Evening local street food walk with BricsStream buddy.",
-    "Day 2: Heritage & Museum Circuit • Zero-spread QR payments at artisan markets.",
-    "Day 3: Cultural Workshop / Trade Hub visit + Sunset community meetup.",
-  ]);
+  const [tripTravelers, setTripTravelers] = useState(2);
+  const [stayTier, setStayTier] = useState<"BricsStay" | "Boutique" | "Medical Suite">("Boutique");
+  const [includeBuddy, setIncludeBuddy] = useState(true);
+  const [includeFlight, setIncludeFlight] = useState(true);
+
+  const buildItinerary = (dest: BricsCountry, days: number, style: string) => [
+    {
+      day: "Day 1",
+      title: `Arrival in ${dest} & BricsID Express Check-in`,
+      morning: "Fast-track e-Visa clearance & local eSIM + BricsPay QR activation at airport.",
+      evening: `Welcome dinner & evening cultural walk with a verified BricsStream buddy.`,
+      food: dest === "UAE" ? "Al Fahidi Emirati Majlis" : dest === "India" ? "Old City Heritage Chai & Thali" : "Local Night Market Tasting",
+    },
+    {
+      day: `Day 2–${Math.max(2, days - 1)}`,
+      title: `${style} Curated Immersion`,
+      morning:
+        style === "Medical Recovery"
+          ? "Follow-up specialist check & gentle physiotherapy / Ayurveda or TCM wellness session."
+          : style === "Business & Trade"
+          ? "Verified BricsTrade supplier factory tour & BricsVentures networking lunch."
+          : `Guided heritage landmarks, local artisan workshops & cultural museum pass.`,
+      evening: "Sunset community meetup via BricsStream + zero-spread QR artisan shopping.",
+      food: "Chef-curated regional specialty restaurant (100% local currency).",
+    },
+    {
+      day: `Day ${days}`,
+      title: `Souvenirs, BricsMart Dispatch & Departure`,
+      morning: "Ship bulky handicrafts home via BricsFreight Express & final local café stop.",
+      evening: `Airport lounge access & return flight on BricsFlights.`,
+      food: "Artisanal coffee / tea & local sweets box for family.",
+    },
+  ];
+
+  const [generatedDays, setGeneratedDays] = useState(() =>
+    buildItinerary("UAE", 5, "Cultural & Heritage")
+  );
 
   // Wedding Planner state
   const [weddingTheme, setWeddingTheme] = useState("Royal Jaipur Heritage Wedding (India)");
@@ -350,95 +382,289 @@ export function LifeModule() {
       )}
 
       {/* TAB 3: BRICSTRIP (AI TRAVEL PLANNER) */}
-      {tab === "trip" && (
-        <div className="grid gap-5 lg:grid-cols-2">
-          <div className="brics-card rounded-2xl p-5">
-            <h2 className="text-base font-bold">BricsTrip — AI Travel & Recovery Planner</h2>
-            <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              Build a custom BRICS+ itinerary with local-currency budget & citizen buddies
-            </p>
-            <div className="mt-4 space-y-3 text-xs">
-              <div>
-                <label className="mb-1 block font-semibold">Destination Country</label>
-                <select
-                  value={tripDest}
-                  onChange={(e) => setTripDest(e.target.value as BricsCountry)}
-                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
-                >
-                  {(["UAE", "India", "China", "Brazil", "Russia", "South Africa", "Egypt"] as BricsCountry[]).map(
-                    (c) => (
-                      <option key={c} value={c}>
-                        {COUNTRY_FLAGS[c]} {c}
-                      </option>
-                    )
-                  )}
-                </select>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block font-semibold">Duration (Days)</label>
-                  <input
-                    type="number"
-                    min={2}
-                    max={21}
-                    value={tripDays}
-                    onChange={(e) => setTripDays(Number(e.target.value))}
-                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block font-semibold">Trip Style</label>
-                  <select
-                    value={tripStyle}
-                    onChange={(e) => setTripStyle(e.target.value)}
-                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
-                  >
-                    <option>Cultural & Heritage</option>
-                    <option>Medical Recovery</option>
-                    <option>Business & Trade</option>
-                    <option>Food & Festivals</option>
-                  </select>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setGeneratedItinerary([
-                    `Day 1 (${tripDest}): BricsID Express Arrival • Check-in to verified BricsStay & local SIM/BricsPay activation.`,
-                    `Day 2–${Math.max(2, tripDays - 1)}: ${tripStyle} curated route • Local food & cultural buddy meetup via BricsStream.`,
-                    `Day ${tripDays}: Souvenir shopping on BricsMart + Departure via BricsFlights (Est. Budget: ${formatMoney(tripDays * 110, currency)}).`,
-                  ]);
-                  showToast(`Generated ${tripDays}-day ${tripDest} itinerary!`);
-                }}
-                className="mod-btn inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 font-semibold"
-              >
-                <Sparkles className="h-4 w-4" />
-                <span>Generate BricsAI Itinerary</span>
-              </button>
-            </div>
-          </div>
+      {tab === "trip" && (() => {
+        const stayNightBase = stayTier === "BricsStay" ? 45 : stayTier === "Boutique" ? 95 : 165;
+        const stayTotal = stayNightBase * tripDays * Math.ceil(tripTravelers / 2);
+        const flightTotal = includeFlight ? 240 * tripTravelers : 0;
+        const foodActTotal = 35 * tripDays * tripTravelers;
+        const grandTotalBase = stayTotal + flightTotal + foodActTotal;
 
-          <div className="brics-card rounded-2xl p-5">
-            <h3 className="text-sm font-bold">
-              Your {tripDays}-Day {COUNTRY_FLAGS[tripDest]} {tripDest} Plan ({tripStyle})
-            </h3>
-            <div className="mt-3 space-y-2.5 text-xs">
-              {generatedItinerary.map((line, i) => (
-                <div
-                  key={i}
-                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3"
-                >
-                  {line}
-                </div>
-              ))}
+        const examples: {
+          label: string;
+          dest: BricsCountry;
+          days: number;
+          style: string;
+          travelers: number;
+          stay: "BricsStay" | "Boutique" | "Medical Suite";
+        }[] = [
+          { label: "🇮🇳 Jaipur Heritage & Ayurveda (6d)", dest: "India", days: 6, style: "Spiritual & Wellness", travelers: 2, stay: "Boutique" },
+          { label: "🇦🇪 Dubai Trade Expo & Desert (4d)", dest: "UAE", days: 4, style: "Business & Trade", travelers: 1, stay: "Boutique" },
+          { label: "🇨🇳 Shanghai Tech & Tea Trail (5d)", dest: "China", days: 5, style: "Business & Trade", travelers: 2, stay: "BricsStay" },
+          { label: "🇧🇷 Rio Carnival & Coffee Farms (7d)", dest: "Brazil", days: 7, style: "Food & Festivals", travelers: 4, stay: "Boutique" },
+          { label: "🇿🇦 Cape Town Medical & Safari (5d)", dest: "South Africa", days: 5, style: "Medical Recovery", travelers: 2, stay: "Medical Suite" },
+          { label: "🇷🇺 Moscow & Kazan Winter Arts (6d)", dest: "Russia", days: 6, style: "Cultural & Heritage", travelers: 2, stay: "Boutique" },
+        ];
+
+        return (
+          <div className="space-y-4">
+            {/* 1-Click Example Templates */}
+            <div className="brics-card rounded-2xl p-4">
+              <div className="mb-2 flex items-center justify-between text-xs font-bold">
+                <span>Quick Example Trips (Tap to Auto-Fill)</span>
+                <span className="mod-text text-[11px]">6 BRICS+ Curated Routes</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {examples.map((ex) => (
+                  <button
+                    key={ex.label}
+                    type="button"
+                    onClick={() => {
+                      setTripDest(ex.dest);
+                      setTripDays(ex.days);
+                      setTripStyle(ex.style);
+                      setTripTravelers(ex.travelers);
+                      setStayTier(ex.stay);
+                      setGeneratedDays(buildItinerary(ex.dest, ex.days, ex.style));
+                      showToast(`Loaded example: ${ex.label}`);
+                    }}
+                    className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-medium hover:mod-border"
+                  >
+                    {ex.label}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="mod-soft mt-4 flex items-center justify-between rounded-xl p-3 text-xs font-semibold">
-              <span>Estimated Local-Currency Budget</span>
-              <span>{formatMoney(tripDays * 110, currency)}</span>
+
+            <div className="grid gap-5 lg:grid-cols-2">
+              {/* Planner Form */}
+              <div className="brics-card rounded-2xl p-5">
+                <h2 className="text-base font-bold">BricsTrip — AI Travel & Recovery Planner</h2>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                  Customize destination, stay tier, travelers, flights & local citizen buddies
+                </p>
+                <div className="mt-4 space-y-3 text-xs">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="mb-1 block font-semibold">Destination Country</label>
+                      <select
+                        value={tripDest}
+                        onChange={(e) => setTripDest(e.target.value as BricsCountry)}
+                        className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                      >
+                        {(
+                          [
+                            "UAE",
+                            "India",
+                            "China",
+                            "Brazil",
+                            "Russia",
+                            "South Africa",
+                            "Egypt",
+                            "Ethiopia",
+                            "Iran",
+                            "Saudi Arabia",
+                          ] as BricsCountry[]
+                        ).map((c) => (
+                          <option key={c} value={c}>
+                            {COUNTRY_FLAGS[c]} {c}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-semibold">Travelers</label>
+                      <select
+                        value={tripTravelers}
+                        onChange={(e) => setTripTravelers(Number(e.target.value))}
+                        className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                      >
+                        <option value={1}>1 Solo Traveler</option>
+                        <option value={2}>2 Travelers (Couple)</option>
+                        <option value={4}>4 Travelers (Family)</option>
+                        <option value={8}>8+ Group / Delegation</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="mb-1 block font-semibold">Duration (Days)</label>
+                      <input
+                        type="number"
+                        min={2}
+                        max={21}
+                        value={tripDays}
+                        onChange={(e) => setTripDays(Math.max(2, Number(e.target.value)))}
+                        className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-semibold">Trip Style</label>
+                      <select
+                        value={tripStyle}
+                        onChange={(e) => setTripStyle(e.target.value)}
+                        className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                      >
+                        <option>Cultural & Heritage</option>
+                        <option>Medical Recovery</option>
+                        <option>Business & Trade</option>
+                        <option>Food & Festivals</option>
+                        <option>Eco & Wildlife</option>
+                        <option>Spiritual & Wellness</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block font-semibold">Accommodation Tier</label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {(["BricsStay", "Boutique", "Medical Suite"] as const).map((tier) => (
+                        <button
+                          key={tier}
+                          type="button"
+                          onClick={() => setStayTier(tier)}
+                          className={`rounded-xl border py-2 text-[11px] font-semibold ${
+                            stayTier === tier
+                              ? "mod-border mod-soft"
+                              : "border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
+                          }`}
+                        >
+                          {tier}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-3 pt-1">
+                    <label className="inline-flex cursor-pointer items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={includeFlight}
+                        onChange={(e) => setIncludeFlight(e.target.checked)}
+                        className="accent-fuchsia-600"
+                      />
+                      <span>Include BricsFlights + e-Visa</span>
+                    </label>
+                    <label className="inline-flex cursor-pointer items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={includeBuddy}
+                        onChange={(e) => setIncludeBuddy(e.target.checked)}
+                        className="accent-fuchsia-600"
+                      />
+                      <span>Match BricsStream Local Buddy</span>
+                    </label>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGeneratedDays(buildItinerary(tripDest, tripDays, tripStyle));
+                      showToast(`Generated ${tripDays}-day ${tripDest} itinerary!`);
+                    }}
+                    className="mod-btn inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 font-semibold"
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    <span>Generate Detailed BricsAI Itinerary</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Detailed Itinerary & Budget Breakdown */}
+              <div className="brics-card space-y-4 rounded-2xl p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold">
+                    {tripDays}-Day {COUNTRY_FLAGS[tripDest]} {tripDest} • {tripStyle}
+                  </h3>
+                  <span className="mod-soft rounded-full px-2.5 py-0.5 text-[11px] font-bold">
+                    {tripTravelers} {tripTravelers === 1 ? "Traveler" : "Travelers"} • {stayTier}
+                  </span>
+                </div>
+
+                <div className="space-y-2.5 text-xs">
+                  {generatedDays.map((d, i) => (
+                    <div
+                      key={i}
+                      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3"
+                    >
+                      <div className="mod-text font-bold">
+                        {d.day}: {d.title}
+                      </div>
+                      <p className="mt-1">
+                        <strong>Day:</strong> {d.morning}
+                      </p>
+                      <p className="mt-0.5">
+                        <strong>Evening:</strong> {d.evening}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                        <strong>Local Food Pick:</strong> {d.food}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                {includeBuddy && (
+                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-xs">
+                    <span className="font-bold">Matched Local Citizen Buddy: </span>
+                    <span className="text-[var(--text-secondary)]">
+                      Verified BricsID host in {tripDest} • Speaks English + Local Language
+                    </span>
+                  </div>
+                )}
+
+                {/* Cost Breakdown */}
+                <div className="mod-soft space-y-1.5 rounded-xl p-3.5 text-xs">
+                  <div className="flex justify-between">
+                    <span>{stayTier} ({tripDays} nights)</span>
+                    <span className="font-semibold">{formatMoney(stayTotal, currency)}</span>
+                  </div>
+                  {includeFlight && (
+                    <div className="flex justify-between">
+                      <span>BricsFlights + e-Visa Fast-Track</span>
+                      <span className="font-semibold">{formatMoney(flightTotal, currency)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between">
+                    <span>Local Food, Transit & Experiences</span>
+                    <span className="font-semibold">{formatMoney(foodActTotal, currency)}</span>
+                  </div>
+                  <div className="flex justify-between border-t border-current/15 pt-1.5 text-sm font-bold">
+                    <span>Total Local-Currency Estimate</span>
+                    <span>{formatMoney(grandTotalBase, currency)}</span>
+                  </div>
+                </div>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      bookLifeServiceWithWallet(
+                        `BricsTrip Bundle: ${tripDays}d ${tripDest} (${tripStyle})`,
+                        grandTotalBase,
+                        80
+                      )
+                    }
+                    className="mod-btn flex-1 rounded-xl py-2.5 text-xs font-semibold"
+                  >
+                    Book Trip via BricsPay (+80 XP)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openAiWithPrompt(
+                        `Customize my ${tripDays}-day ${tripStyle} trip to ${tripDest} for ${tripTravelers} travelers with halal/veg food and cultural etiquette tips.`
+                      )
+                    }
+                    className="rounded-xl border border-[var(--border-subtle)] px-3 py-2.5 text-xs font-semibold hover:mod-border"
+                  >
+                    AI Customize
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* TAB 4: BRICSCELEBRATIONS (WEDDING & EVENT PLANNER) */}
       {tab === "wedding" && (
