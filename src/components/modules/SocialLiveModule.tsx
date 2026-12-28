@@ -1,0 +1,861 @@
+"use client";
+
+import React, { useState } from "react";
+import {
+  Heart,
+  MessageCircle,
+  Sparkles,
+  Languages,
+  ShieldCheck,
+  Video,
+  Mic,
+  MicOff,
+  VideoOff,
+  MonitorUp,
+  Hand,
+  Radio,
+  Send,
+  ShoppingCart,
+  GraduationCap,
+  Users,
+} from "lucide-react";
+import { useBrics } from "@/context/BricsContext";
+import { COUNTRY_FLAGS, INITIAL_COURSES, RETAIL_PRODUCTS, formatMoney } from "@/data/mockData";
+
+export function SocialLiveModule() {
+  const {
+    posts,
+    createPost,
+    toggleLikePost,
+    addComment,
+    liveRooms,
+    chats,
+    sendChatMessage,
+    currency,
+    searchQuery,
+    addToCart,
+    setActiveSection,
+    openAiWithPrompt,
+    showToast,
+  } = useBrics();
+
+  const [tab, setTab] = useState<"feed" | "live" | "chat">("feed");
+  const [channelFilter, setChannelFilter] = useState<string>("All");
+  const [newPostText, setNewPostText] = useState("");
+  const [newPostChannel, setNewPostChannel] = useState("#CrossBorderTrade");
+  const [translatedPosts, setTranslatedPosts] = useState<Record<string, boolean>>({});
+  const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
+
+  // Live room controls
+  const [activeRoomId, setActiveRoomId] = useState(liveRooms[0]?.id ?? "room-1");
+  const [micOn, setMicOn] = useState(true);
+  const [camOn, setCamOn] = useState(true);
+  const [screenSharing, setScreenSharing] = useState(false);
+  const [handRaised, setHandRaised] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [liveChatInput, setLiveChatInput] = useState("");
+  const [liveMessages, setLiveMessages] = useState([
+    { id: "lm-1", sender: "Wei Chen", text: "Welcome everyone! Sharing Shenzhen factory Q4 specs." },
+    { id: "lm-2", sender: "Elena Volkov", text: "Customs pre-clearance PDF uploaded to Deal Room." },
+  ]);
+
+  // Unified chat controls
+  const [activeChatId, setActiveChatId] = useState(chats[0]?.id ?? "chat-1");
+  const [chatInput, setChatInput] = useState("");
+
+  const [wavedCitizens, setWavedCitizens] = useState<Record<string, boolean>>({});
+  const [cultureVote, setCultureVote] = useState<string | null>(null);
+
+  const activeRoom = liveRooms.find((r) => r.id === activeRoomId) ?? liveRooms[0];
+  const activeChat = chats.find((c) => c.id === activeChatId) ?? chats[0];
+
+  const channels = ["All", "#CulturalExchange", "#CrossBorderTrade", "#AgriTech", "#BRICSFounders"];
+  const filteredPosts = posts.filter((p) => {
+    const matchesChannel = channelFilter === "All" || p.channel === channelFilter;
+    const matchesSearch =
+      !searchQuery.trim() ||
+      p.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      p.author.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesChannel && matchesSearch;
+  });
+
+  const handleAiDraft = () => {
+    setNewPostText(
+      "Sending warm greetings from India to all BRICS+ citizens! Excited to share local recipes, language exchange, and zero-USD local-currency trade on Bricsbooks. #CulturalExchange"
+    );
+    showToast("BricsAI drafted a harmonious community post!");
+  };
+
+  const culturalStories = [
+    { id: "s1", flag: "🇮🇳", name: "Aarav • Pune", topic: "Chai & Tech" },
+    { id: "s2", flag: "🇨🇳", name: "Wei • Shenzhen", topic: "Tea Ceremony" },
+    { id: "s3", flag: "🇧🇷", name: "Mariana • Rio", topic: "Samba & Coffee" },
+    { id: "s4", flag: "🇷🇺", name: "Elena • Kazan", topic: "Winter Jazz" },
+    { id: "s5", flag: "🇿🇦", name: "Thabo • Cape Town", topic: "Artisan Craft" },
+    { id: "s6", flag: "🇦🇪", name: "Tariq • Dubai", topic: "Desert Expo" },
+  ];
+
+  return (
+    <div className="space-y-5">
+      {/* Module Header & Sub-tabs */}
+      <div className="brics-card flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-sky-500/15 via-indigo-500/10 to-teal-500/15 p-5">
+        <div>
+          <h1 className="text-lg font-bold tracking-tight">
+            BricsStream — BRICS+ Citizens Social & Cultural Network
+          </h1>
+          <p className="text-xs text-[var(--text-secondary)]">
+            Connect across 10+ BRICS+ nations, celebrate diverse cultures, auto-translate chats & settle in local currencies
+          </p>
+        </div>
+        <div className="flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-xs font-semibold">
+          {[
+            { id: "feed" as const, label: "BricsStream", icon: Users },
+            { id: "live" as const, label: "BricsMeet Live", icon: Video },
+            { id: "chat" as const, label: "BricsChat", icon: MessageCircle },
+          ].map((t) => {
+            const Icon = t.icon;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+                  tab === t.id
+                    ? "mod-btn"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* TAB 1: SOCIAL FEED */}
+      {tab === "feed" && (
+        <div className="grid gap-5 lg:grid-cols-3">
+          <div className="space-y-4 lg:col-span-2">
+            {/* Cultural Stories Strip */}
+            <div className="brics-card rounded-2xl p-3.5">
+              <div className="mb-2.5 flex items-center justify-between text-xs font-bold">
+                <span>BRICS+ Cultural Moments & Citizen Stories</span>
+                <span className="mod-text text-[11px]">Tap to Greet (+10 XP)</span>
+              </div>
+              <div className="flex gap-3 overflow-x-auto pb-1">
+                {culturalStories.map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => showToast(`Sent warm greeting to ${st.name} (${st.topic})!`)}
+                    className="flex shrink-0 flex-col items-center gap-1 text-center"
+                  >
+                    <div className="rounded-full bg-gradient-to-tr from-amber-500 via-rose-500 to-sky-500 p-0.5">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--bg-surface)] text-2xl">
+                        {st.flag}
+                      </div>
+                    </div>
+                    <span className="text-[11px] font-semibold">{st.name.split(" ")[0]}</span>
+                    <span className="text-[10px] text-[var(--text-secondary)]">{st.topic}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Composer */}
+            <div className="brics-card rounded-2xl p-4">
+              <textarea
+                rows={3}
+                value={newPostText}
+                onChange={(e) => setNewPostText(e.target.value)}
+                placeholder="Share a cultural story, festival moment, recipe, or connect with BRICS+ citizens..."
+                className="w-full resize-none rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-sm outline-none focus:mod-border"
+              />
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <select
+                    aria-label="Post channel"
+                    value={newPostChannel}
+                    onChange={(e) => setNewPostChannel(e.target.value)}
+                    className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-medium outline-none"
+                  >
+                    {channels.slice(1).map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={handleAiDraft}
+                    className="inline-flex items-center gap-1 rounded-lg border mod-border mod-soft px-2.5 py-1.5 text-xs font-semibold"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>AI Draft</span>
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    createPost(newPostText, newPostChannel);
+                    setNewPostText("");
+                  }}
+                  disabled={!newPostText.trim()}
+                  className="mod-btn rounded-xl px-4 py-1.5 text-xs font-semibold disabled:opacity-40"
+                >
+                  Publish (+25 XP)
+                </button>
+              </div>
+            </div>
+
+            {/* Channel Filter */}
+            <div className="flex flex-wrap gap-2">
+              {channels.map((ch) => (
+                <button
+                  key={ch}
+                  type="button"
+                  onClick={() => setChannelFilter(ch)}
+                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                    channelFilter === ch
+                      ? "mod-btn"
+                      : "border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+                  }`}
+                >
+                  {ch}
+                </button>
+              ))}
+            </div>
+
+            {/* Posts */}
+            {filteredPosts.map((post) => {
+              const attachedProd = post.attachedProductId
+                ? RETAIL_PRODUCTS.find((p) => p.id === post.attachedProductId)
+                : null;
+              const attachedCourse = post.attachedCourseId
+                ? INITIAL_COURSES.find((c) => c.id === post.attachedCourseId)
+                : null;
+              const showTranslated = translatedPosts[post.id];
+
+              return (
+                <article
+                  key={post.id}
+                  className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full mod-soft text-lg">
+                        {COUNTRY_FLAGS[post.country]}
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-1.5 text-sm font-bold">
+                          <span>{post.author}</span>
+                          {post.verified && (
+                            <ShieldCheck
+                              className="h-4 w-4 text-emerald-500"
+                              aria-label="BricsID Verified"
+                            />
+                          )}
+                          <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
+                            {post.role}
+                          </span>
+                        </div>
+                        <div className="text-xs text-[var(--text-secondary)]">
+                          {post.handle} • {post.country} • {post.timestamp} •{" "}
+                          <span className="mod-text">{post.channel}</span>
+                        </div>
+                      </div>
+                    </div>
+                    {post.translatedContent && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setTranslatedPosts((prev) => ({ ...prev, [post.id]: !prev[post.id] }))
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] px-2 py-1 text-[11px] font-medium hover:mod-border"
+                      >
+                        <Languages className="h-3.5 w-3.5 mod-text" />
+                        <span>{showTranslated ? "Original" : "AI Translate"}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <p className="mt-3 text-sm leading-relaxed">
+                    {showTranslated && post.translatedContent
+                      ? post.translatedContent
+                      : post.content}
+                  </p>
+
+                  {post.aiSummary && (
+                    <div className="mt-3 flex items-start gap-2 rounded-xl mod-soft px-3 py-2 text-xs mod-text">
+                      <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        <strong>BricsAI TL;DR:</strong> {post.aiSummary}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Embedded Shoppable Product */}
+                  {attachedProd && (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
+                      <div>
+                        <div className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                          SHOPPABLE PRODUCT
+                        </div>
+                        <div className="text-sm font-semibold">{attachedProd.title}</div>
+                        <div className="text-xs text-[var(--text-secondary)]">
+                          {formatMoney(attachedProd.priceUSD, currency)} • {attachedProd.deliveryDays}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => addToCart(attachedProd.id)}
+                        className="inline-flex items-center gap-1.5 rounded-xl mod-bar px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700"
+                      >
+                        <ShoppingCart className="h-3.5 w-3.5" />
+                        <span>Add to Cart</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Embedded Course */}
+                  {attachedCourse && (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
+                      <div>
+                        <div className="text-[11px] font-semibold mod-text">
+                          BRICSBOOKS ACADEMY COURSE
+                        </div>
+                        <div className="text-sm font-semibold">{attachedCourse.title}</div>
+                        <div className="text-xs text-[var(--text-secondary)]">
+                          {formatMoney(attachedCourse.priceUSD, currency)} • ★ {attachedCourse.rating}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActiveSection("courses")}
+                        className="inline-flex items-center gap-1.5 rounded-xl border mod-border px-3 py-1.5 text-xs font-semibold mod-text hover:mod-soft dark:text-teal-400"
+                      >
+                        <GraduationCap className="h-3.5 w-3.5" />
+                        <span>View Course</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Actions */}
+                  <div className="mt-3 flex items-center gap-4 border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--text-secondary)]">
+                    <button
+                      type="button"
+                      onClick={() => toggleLikePost(post.id)}
+                      className={`inline-flex items-center gap-1.5 font-medium ${
+                        post.likedByMe ? "text-rose-500" : "hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      <Heart className={`h-4 w-4 ${post.likedByMe ? "fill-current" : ""}`} />
+                      <span>{post.likes}</span>
+                    </button>
+                    <span className="inline-flex items-center gap-1.5">
+                      <MessageCircle className="h-4 w-4" />
+                      <span>{post.comments.length} Comments</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openAiWithPrompt(`Analyze opportunities from ${post.author}'s post: "${post.content}"`)
+                      }
+                      className="ml-auto inline-flex items-center gap-1 mod-text hover:underline dark:text-teal-400"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>Ask BricsAI</span>
+                    </button>
+                  </div>
+
+                  {/* Comments */}
+                  {post.comments.length > 0 && (
+                    <div className="mt-3 space-y-2 border-t border-[var(--border-subtle)] pt-3">
+                      {post.comments.map((c) => (
+                        <div key={c.id} className="rounded-xl bg-[var(--bg-elevated)] px-3 py-2 text-xs">
+                          <span className="font-semibold">
+                            {COUNTRY_FLAGS[c.country]} {c.author}
+                          </span>{" "}
+                          <span className="text-[var(--text-secondary)]">• {c.timestamp}</span>
+                          <p className="mt-0.5">{c.text}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      addComment(post.id, commentInputs[post.id] ?? "");
+                      setCommentInputs((prev) => ({ ...prev, [post.id]: "" }));
+                    }}
+                    className="mt-3 flex gap-2"
+                  >
+                    <input
+                      type="text"
+                      value={commentInputs[post.id] ?? ""}
+                      onChange={(e) =>
+                        setCommentInputs((prev) => ({ ...prev, [post.id]: e.target.value }))
+                      }
+                      placeholder="Write a comment (+10 XP)..."
+                      className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs outline-none focus:mod-border"
+                    />
+                    <button
+                      type="submit"
+                      className="rounded-xl bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold hover:mod-bar hover:text-white"
+                    >
+                      Reply
+                    </button>
+                  </form>
+                </article>
+              );
+            })}
+          </div>
+
+          {/* Right Rail: Citizens Online, Culture Poll & Live Rooms */}
+          <div className="space-y-4">
+            {/* Citizens Online */}
+            <div className="brics-card rounded-2xl p-4">
+              <h2 className="text-sm font-bold">BRICS+ Citizens Online</h2>
+              <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                Say hello & build cross-cultural friendships
+              </p>
+              <div className="mt-3 space-y-2">
+                {[
+                  { id: "c1", flag: "🇧🇷", name: "Lucas Mendes", city: "São Paulo", greeting: "Olá!" },
+                  { id: "c2", flag: "🇿🇦", name: "Thabo Mokoena", city: "Cape Town", greeting: "Sawubona!" },
+                  { id: "c3", flag: "🇪🇬", name: "Nadia Hassan", city: "Cairo", greeting: "Ahlan!" },
+                ].map((cit) => (
+                  <div
+                    key={cit.id}
+                    className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-xs"
+                  >
+                    <div>
+                      <div className="font-semibold">
+                        {cit.flag} {cit.name}
+                      </div>
+                      <div className="text-[11px] text-[var(--text-secondary)]">{cit.city}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWavedCitizens((p) => ({ ...p, [cit.id]: true }));
+                        showToast(`Sent "${cit.greeting}" to ${cit.name} (+15 XP)`);
+                      }}
+                      className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
+                        wavedCitizens[cit.id] ? "mod-soft" : "mod-btn"
+                      }`}
+                    >
+                      {wavedCitizens[cit.id] ? "Connected ✓" : `Wave (${cit.greeting})`}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Harmonious Culture Poll */}
+            <div className="brics-card rounded-2xl p-4">
+              <h2 className="text-sm font-bold">Harmonious Culture Poll</h2>
+              <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                Next BRICS+ Virtual Cultural Festival Theme?
+              </p>
+              <div className="mt-2.5 space-y-1.5 text-xs">
+                {[
+                  "Street Food & Tea Traditions",
+                  "Folk Music & Live DanceJam",
+                  "Language Buddy Speed-Meet",
+                ].map((opt) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => {
+                      setCultureVote(opt);
+                      showToast(`Voted for "${opt}"!`);
+                    }}
+                    className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left font-medium transition ${
+                      cultureVote === opt
+                        ? "mod-border mod-soft font-semibold"
+                        : "border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
+                    }`}
+                  >
+                    <span>{opt}</span>
+                    {cultureVote === opt && <span>✓</span>}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="brics-card rounded-2xl p-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold">BricsMeet Live Rooms</h2>
+                <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-rose-600 dark:text-rose-400">
+                  <Radio className="h-3 w-3" /> LIVE
+                </span>
+              </div>
+              <div className="mt-3 space-y-2.5">
+                {liveRooms.map((r) => (
+                  <div
+                    key={r.id}
+                    className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3"
+                  >
+                    <div className="text-[11px] font-semibold mod-text">
+                      {r.category}
+                    </div>
+                    <div className="mt-0.5 text-xs font-bold">{r.title}</div>
+                    <div className="mt-1 text-[11px] text-[var(--text-secondary)]">
+                      {COUNTRY_FLAGS[r.hostCountry]} {r.host} • {r.viewers} watching
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveRoomId(r.id);
+                        setTab("live");
+                      }}
+                      className="mod-btn mt-2.5 w-full rounded-lg py-1.5 text-xs font-semibold"
+                    >
+                      Join Live Room
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: ZOOM-LIKE LIVE ROOMS */}
+      {tab === "live" && activeRoom && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {liveRooms.map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => setActiveRoomId(r.id)}
+                className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${
+                  r.id === activeRoom.id
+                    ? "mod-btn"
+                    : "border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+                }`}
+              >
+                {COUNTRY_FLAGS[r.hostCountry]} {r.title}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-3">
+            {/* Video Grid */}
+            <div className="flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-slate-950 p-4 text-white lg:col-span-2">
+              <div className="mb-3 flex items-center justify-between text-xs">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-bold">
+                    LIVE • {activeRoom.viewers}
+                  </span>
+                  <span className="font-semibold">{activeRoom.title}</span>
+                </div>
+                {recording && (
+                  <span className="rounded bg-rose-500/20 px-2 py-0.5 text-[11px] text-rose-300">
+                    ● REC (AI Transcript On)
+                  </span>
+                )}
+              </div>
+
+              {screenSharing ? (
+                <div className="flex h-64 flex-col items-center justify-center rounded-xl border border-teal-500/40 bg-slate-900 p-4 text-center">
+                  <MonitorUp className="mb-2 h-8 w-8 text-teal-400" />
+                  <div className="text-sm font-bold">You are sharing: Q4 BRICS+ Export Tariff Sheet.xlsx</div>
+                  <p className="mt-1 text-xs text-slate-400">
+                    AI Live Co-Pilot is extracting HS codes for participants
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-3">
+                  {activeRoom.participants.map((p) => {
+                    const isMe = p.name === "Aarav Sharma";
+                    const muted = isMe ? !micOn : p.muted;
+                    const raised = isMe ? handRaised : p.handRaised;
+                    return (
+                      <div
+                        key={p.id}
+                        className={`relative flex h-36 flex-col justify-between rounded-xl border p-3 ${
+                          p.speaking
+                            ? "border-emerald-400 bg-slate-900"
+                            : "border-slate-800 bg-slate-900/70"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px]">
+                            {COUNTRY_FLAGS[p.country]} {p.country}
+                          </span>
+                          <div className="flex items-center gap-1">
+                            {raised && (
+                              <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-300">
+                                ✋ Hand
+                              </span>
+                            )}
+                            {muted ? (
+                              <MicOff className="h-3.5 w-3.5 text-rose-400" />
+                            ) : (
+                              <Mic className="h-3.5 w-3.5 text-emerald-400" />
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-center">
+                          <div className="flex h-12 w-12 items-center justify-center rounded-full mod-bar/30 text-lg font-bold">
+                            {isMe && !camOn ? "CAM OFF" : p.name[0]}
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-semibold">
+                            {p.name} {isMe && "(You)"}
+                          </span>
+                          <span className="text-[10px] text-slate-400">{p.role}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Zoom Controls */}
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2 border-t border-slate-800 pt-3">
+                <button
+                  type="button"
+                  onClick={() => setMicOn(!micOn)}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold ${
+                    micOn ? "bg-slate-800 hover:bg-slate-700" : "bg-rose-600"
+                  }`}
+                >
+                  {micOn ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
+                  <span>{micOn ? "Mute" : "Unmute"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCamOn(!camOn)}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold ${
+                    camOn ? "bg-slate-800 hover:bg-slate-700" : "bg-rose-600"
+                  }`}
+                >
+                  {camOn ? <Video className="h-4 w-4" /> : <VideoOff className="h-4 w-4" />}
+                  <span>{camOn ? "Stop Video" : "Start Video"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setScreenSharing(!screenSharing)}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold ${
+                    screenSharing ? "mod-bar" : "bg-slate-800 hover:bg-slate-700"
+                  }`}
+                >
+                  <MonitorUp className="h-4 w-4" />
+                  <span>{screenSharing ? "Stop Share" : "Share Screen"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHandRaised(!handRaised)}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold ${
+                    handRaised ? "bg-amber-600" : "bg-slate-800 hover:bg-slate-700"
+                  }`}
+                >
+                  <Hand className="h-4 w-4" />
+                  <span>{handRaised ? "Lower Hand" : "Raise Hand"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRecording(!recording)}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold ${
+                    recording ? "bg-rose-600" : "bg-slate-800 hover:bg-slate-700"
+                  }`}
+                >
+                  <Radio className="h-4 w-4" />
+                  <span>{recording ? "Stop Rec" : "Record"}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* AI Live Captions & Room Chat */}
+            <div className="flex flex-col gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <div>
+                <div className="flex items-center gap-1.5 text-xs font-bold mod-text">
+                  <Languages className="h-4 w-4" />
+                  <span>AI Live Captions & Auto-Translator</span>
+                </div>
+                <div className="mt-2 space-y-2">
+                  {activeRoom.captions.map((cap, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between font-semibold">
+                        <span>{cap.speaker}</span>
+                        <span className="rounded mod-soft px-1.5 py-0.5 text-[10px] mod-text">
+                          {cap.lang}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] text-[var(--text-secondary)]">{cap.original}</p>
+                      <p className="mt-1 font-medium">{cap.translated}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-1 flex-col border-t border-[var(--border-subtle)] pt-3">
+                <div className="mb-2 text-xs font-bold">Live Room Chat</div>
+                <div className="flex-1 space-y-2 overflow-y-auto text-xs">
+                  {liveMessages.map((m) => (
+                    <div key={m.id} className="rounded-lg bg-[var(--bg-elevated)] px-2.5 py-1.5">
+                      <span className="font-semibold">{m.sender}: </span>
+                      <span>{m.text}</span>
+                    </div>
+                  ))}
+                </div>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!liveChatInput.trim()) return;
+                    setLiveMessages((prev) => [
+                      ...prev,
+                      { id: `lm-${Date.now()}`, sender: "Aarav (You)", text: liveChatInput.trim() },
+                    ]);
+                    setLiveChatInput("");
+                  }}
+                  className="mt-2 flex gap-2"
+                >
+                  <input
+                    type="text"
+                    value={liveChatInput}
+                    onChange={(e) => setLiveChatInput(e.target.value)}
+                    placeholder="Send message to room..."
+                    className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="rounded-xl mod-bar px-3 py-1.5 text-xs font-semibold text-white"
+                    aria-label="Send live chat"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: UNIFIED MESSAGING / TRADE CHAT */}
+      {tab === "chat" && activeChat && (
+        <div className="grid gap-4 lg:grid-cols-3">
+          <div className="space-y-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
+            <h2 className="px-2 text-xs font-bold uppercase text-[var(--text-secondary)]">
+              Conversations
+            </h2>
+            {chats.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setActiveChatId(c.id)}
+                className={`flex w-full items-center justify-between rounded-xl p-3 text-left transition ${
+                  c.id === activeChat.id
+                    ? "mod-btn"
+                    : "hover:bg-[var(--bg-elevated)]"
+                }`}
+              >
+                <div>
+                  <div className="text-xs font-bold">
+                    {COUNTRY_FLAGS[c.country]} {c.contactName}
+                  </div>
+                  <div
+                    className={`text-[11px] ${
+                      c.id === activeChat.id ? "text-teal-100" : "text-[var(--text-secondary)]"
+                    }`}
+                  >
+                    {c.contactRole}
+                  </div>
+                </div>
+                {c.unread > 0 && (
+                  <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                    {c.unread}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex h-[460px] flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 lg:col-span-2">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+              <div>
+                <div className="flex items-center gap-1.5 text-sm font-bold">
+                  <span>
+                    {COUNTRY_FLAGS[activeChat.country]} {activeChat.contactName}
+                  </span>
+                  {activeChat.verified && <ShieldCheck className="h-4 w-4 text-emerald-500" />}
+                </div>
+                <div className="text-xs text-[var(--text-secondary)]">{activeChat.contactRole}</div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setChatInput(
+                    "Confirmed! Please share the BricsPay Escrow invoice with CIF Mumbai terms."
+                  )
+                }
+                className="inline-flex items-center gap-1 rounded-xl border mod-border mod-soft px-2.5 py-1.5 text-xs font-semibold mod-text"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>AI Smart Reply</span>
+              </button>
+            </div>
+
+            <div className="flex-1 space-y-3 overflow-y-auto py-4">
+              {activeChat.messages.map((m) => (
+                <div
+                  key={m.id}
+                  className={`flex flex-col ${m.sender === "me" ? "items-end" : "items-start"}`}
+                >
+                  <div
+                    className={`max-w-[80%] rounded-2xl px-3.5 py-2.5 text-xs ${
+                      m.sender === "me"
+                        ? "mod-btn"
+                        : "border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
+                    }`}
+                  >
+                    <p>{m.text}</p>
+                    {m.translatedText && (
+                      <p className="mt-1.5 border-t border-[var(--border-subtle)] pt-1.5 text-[11px] opacity-85">
+                        <strong>AI Translation:</strong> {m.translatedText}
+                      </p>
+                    )}
+                  </div>
+                  <span className="mt-1 text-[10px] text-[var(--text-secondary)]">{m.time}</span>
+                </div>
+              ))}
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                sendChatMessage(activeChat.id, chatInput);
+                setChatInput("");
+              }}
+              className="flex gap-2 border-t border-[var(--border-subtle)] pt-3"
+            >
+              <input
+                type="text"
+                value={chatInput}
+                onChange={(e) => setChatInput(e.target.value)}
+                placeholder="Type a message (auto-translated for recipient)..."
+                className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-xs outline-none focus:mod-border"
+              />
+              <button
+                type="submit"
+                className="rounded-xl mod-bar px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700"
+              >
+                Send
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

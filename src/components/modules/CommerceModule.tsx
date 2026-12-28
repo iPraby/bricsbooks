@@ -1,0 +1,525 @@
+"use client";
+
+import React, { useState } from "react";
+import {
+  ShoppingBag,
+  Factory,
+  Truck,
+  Star,
+  ShieldCheck,
+  Sparkles,
+  ShoppingCart,
+  FileText,
+  CheckCircle2,
+} from "lucide-react";
+import { useBrics } from "@/context/BricsContext";
+import {
+  COUNTRY_FLAGS,
+  RETAIL_PRODUCTS,
+  WHOLESALE_LISTINGS,
+  formatMoney,
+} from "@/data/mockData";
+import { BricsCountry, WholesaleListing } from "@/types/brics";
+
+const COUNTRIES: BricsCountry[] = [
+  "India",
+  "China",
+  "Russia",
+  "Brazil",
+  "South Africa",
+  "UAE",
+  "Egypt",
+];
+
+export function CommerceModule() {
+  const {
+    currency,
+    searchQuery,
+    addToCart,
+    rfqs,
+    submitRFQ,
+    openAiWithPrompt,
+  } = useBrics();
+
+  const [tab, setTab] = useState<"b2c" | "b2b" | "logistics">("b2c");
+  const [catFilter, setCatFilter] = useState("All");
+  const [countryFilter, setCountryFilter] = useState("All");
+
+  // B2B RFQ Modal-like inline state
+  const [selectedListing, setSelectedListing] = useState<WholesaleListing | null>(null);
+  const [rfqQty, setRfqQty] = useState(50);
+  const [rfqTargetPrice, setRfqTargetPrice] = useState(600);
+  const [rfqDest, setRfqDest] = useState<BricsCountry>("India");
+  const [rfqNotes, setRfqNotes] = useState("Need CE/BIS compliance & BricsPay Escrow.");
+
+  // Logistics Estimator state
+  const [origin, setOrigin] = useState<BricsCountry>("China");
+  const [destination, setDestination] = useState<BricsCountry>("India");
+  const [cargoValueUSD, setCargoValueUSD] = useState(12000);
+  const [weightKg, setWeightKg] = useState(450);
+
+  const categories = ["All", "Clean Energy", "Food & Gourmet", "Apparel", "Health & Wellness", "Electronics"];
+
+  const filteredRetail = RETAIL_PRODUCTS.filter((p) => {
+    const matchCat = catFilter === "All" || p.category === catFilter;
+    const matchCountry = countryFilter === "All" || p.country === countryFilter;
+    const matchSearch =
+      !searchQuery.trim() ||
+      p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      p.seller.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchCat && matchCountry && matchSearch;
+  });
+
+  const filteredWholesale = WHOLESALE_LISTINGS.filter(
+    (w) =>
+      !searchQuery.trim() ||
+      w.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      w.supplier.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  // Deterministic logistics estimate
+  const sameCountry = origin === destination;
+  const estDays = sameCountry ? "2–3 days" : "11–16 days";
+  const freightUSD = sameCountry ? Math.round(weightKg * 0.4) : Math.round(weightKg * 2.1 + 180);
+  const dutyRate = sameCountry ? 0 : 0.065; // Preferential BRICS+ tariff
+  const dutyUSD = Math.round(cargoValueUSD * dutyRate);
+  const landedUSD = cargoValueUSD + freightUSD + dutyUSD;
+
+  return (
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="brics-card flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-rose-500/15 p-5">
+        <div>
+          <h1 className="text-lg font-bold tracking-tight">BricsMart & BricsTrade Commerce</h1>
+          <p className="text-xs text-[var(--text-secondary)]">
+            Shop retail products on BricsMart, source wholesale MOQ containers on BricsTrade, and estimate customs
+          </p>
+        </div>
+        <div className="flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-xs font-semibold">
+          {[
+            { id: "b2c" as const, label: "BricsMart B2C", icon: ShoppingBag },
+            { id: "b2b" as const, label: "BricsTrade B2B", icon: Factory },
+            { id: "logistics" as const, label: "BricsFreight", icon: Truck },
+          ].map((t) => {
+            const Icon = t.icon;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+                  tab === t.id
+                    ? "mod-btn"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* TAB 1: AMAZON B2C RETAIL */}
+      {tab === "b2c" && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-1.5">
+              {categories.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setCatFilter(c)}
+                  className={`rounded-full px-3 py-1 text-xs font-medium ${
+                    catFilter === c
+                      ? "mod-btn"
+                      : "border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+                  }`}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+            <select
+              aria-label="Filter by origin country"
+              value={countryFilter}
+              onChange={(e) => setCountryFilter(e.target.value)}
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium outline-none"
+            >
+              <option value="All">All BRICS+ Origins</option>
+              {COUNTRIES.map((c) => (
+                <option key={c} value={c}>
+                  {COUNTRY_FLAGS[c]} {c}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {filteredRetail.map((prod) => (
+              <div
+                key={prod.id}
+                className="brics-card flex flex-col justify-between overflow-hidden rounded-2xl p-4"
+              >
+                <div>
+                  <div className="-mx-4 -mt-4 mb-3 flex items-center justify-between bg-gradient-to-r from-amber-500/20 via-orange-500/15 to-teal-500/20 px-4 py-2.5 text-xs">
+                    <span className="rounded-lg bg-[var(--bg-surface)]/80 px-2 py-0.5 font-semibold backdrop-blur">
+                      {COUNTRY_FLAGS[prod.country]} {prod.country}
+                    </span>
+                    <span className="text-[11px] font-bold text-orange-700 dark:text-amber-300">
+                      {prod.category}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold leading-snug">{prod.title}</h3>
+                    {prod.badge && (
+                      <span className="ml-2 shrink-0 rounded-lg bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                        {prod.badge}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-1 flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+                    <span>{prod.seller}</span>
+                    {prod.verified && <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />}
+                  </div>
+
+                  <div className="mt-2 flex items-center gap-2 text-xs">
+                    <span className="inline-flex items-center gap-1 font-semibold text-amber-500">
+                      <Star className="h-3.5 w-3.5 fill-current" />
+                      {prod.rating}
+                    </span>
+                    <span className="text-[var(--text-secondary)]">
+                      ({prod.reviews.toLocaleString()} reviews)
+                    </span>
+                  </div>
+
+                  <div className="mt-3 flex items-baseline gap-2">
+                    <span className="text-lg font-bold mod-text">
+                      {formatMoney(prod.priceUSD, currency)}
+                    </span>
+                    <span className="text-xs text-[var(--text-secondary)] line-through">
+                      {formatMoney(prod.originalPriceUSD, currency)}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                    Delivery: {prod.deliveryDays}
+                  </div>
+
+                  <div className="mt-3 rounded-xl mod-soft p-2.5 text-[11px] mod-text">
+                    <span className="font-semibold">BricsAI Insight:</span> {prod.aiHighlight}
+                  </div>
+                </div>
+
+                <div className="mt-4 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => addToCart(prod.id)}
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl mod-bar py-2 text-xs font-semibold text-white hover:bg-teal-700"
+                  >
+                    <ShoppingCart className="h-3.5 w-3.5" />
+                    <span>Add to Cart</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openAiWithPrompt(`Compare "${prod.title}" specs, customs duty, and alternatives`)
+                    }
+                    className="rounded-xl border border-[var(--border-subtle)] px-2.5 py-2 text-xs hover:mod-border"
+                    title="Ask BricsAI"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 mod-text" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: ALIBABA B2B WHOLESALE */}
+      {tab === "b2b" && (
+        <div className="grid gap-5 lg:grid-cols-3">
+          <div className="space-y-4 lg:col-span-2">
+            {filteredWholesale.map((item) => (
+              <div
+                key={item.id}
+                className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="rounded bg-[var(--bg-elevated)] px-2 py-0.5 font-medium">
+                        {COUNTRY_FLAGS[item.country]} {item.country}
+                      </span>
+                      <span className="text-[var(--text-secondary)]">{item.category}</span>
+                      <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                        <ShieldCheck className="h-3.5 w-3.5" /> {item.yearsActive} yrs Verified
+                      </span>
+                    </div>
+                    <h3 className="mt-2 text-base font-bold">{item.title}</h3>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      Supplier: {item.supplier} • Lead Time: {item.leadTimeDays} days • MOQ:{" "}
+                      {item.moq} {item.unit}
+                    </p>
+                  </div>
+                  <div className="rounded-xl mod-soft px-3 py-1.5 text-center">
+                    <div className="text-[10px] font-semibold uppercase mod-text">
+                      AI Reliability
+                    </div>
+                    <div className="text-sm font-bold mod-text">
+                      {item.aiReliabilityScore}/100
+                    </div>
+                  </div>
+                </div>
+
+                {/* Tiered Pricing */}
+                <div className="mt-4 grid grid-cols-3 gap-2">
+                  {item.tiers.map((tier) => (
+                    <div
+                      key={tier.minQty}
+                      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 text-center"
+                    >
+                      <div className="text-[11px] text-[var(--text-secondary)]">
+                        {tier.minQty}+ {item.unit}
+                      </div>
+                      <div className="mt-0.5 text-sm font-bold">
+                        {formatMoney(tier.priceUSD, currency)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedListing(item);
+                      setRfqQty(item.moq);
+                      setRfqTargetPrice(item.tiers[0].priceUSD);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl mod-bar px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700"
+                  >
+                    <FileText className="h-3.5 w-3.5" />
+                    <span>Request Quotation (RFQ)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openAiWithPrompt(`Draft a B2B negotiation & escrow checklist for ${item.title}`)
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-xs font-semibold hover:mod-border"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 mod-text" />
+                    <span>AI Negotiate</span>
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* RFQ Form & Submitted RFQs */}
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <h2 className="text-sm font-bold">
+                {selectedListing ? `RFQ: ${selectedListing.title}` : "Quick B2B RFQ Builder"}
+              </h2>
+              {selectedListing ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    submitRFQ(
+                      selectedListing.id,
+                      selectedListing.title,
+                      rfqQty,
+                      rfqTargetPrice,
+                      rfqDest,
+                      rfqNotes
+                    );
+                    setSelectedListing(null);
+                  }}
+                  className="mt-3 space-y-3 text-xs"
+                >
+                  <div>
+                    <label className="mb-1 block font-semibold">
+                      Quantity ({selectedListing.unit})
+                    </label>
+                    <input
+                      type="number"
+                      min={selectedListing.moq}
+                      value={rfqQty}
+                      onChange={(e) => setRfqQty(Number(e.target.value))}
+                      className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold">
+                      Target Unit Price (Local Currency: {currency})
+                    </label>
+                    <input
+                      type="number"
+                      value={rfqTargetPrice}
+                      onChange={(e) => setRfqTargetPrice(Number(e.target.value))}
+                      className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold">Destination Country</label>
+                    <select
+                      value={rfqDest}
+                      onChange={(e) => setRfqDest(e.target.value as BricsCountry)}
+                      className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                    >
+                      {COUNTRIES.map((c) => (
+                        <option key={c} value={c}>
+                          {COUNTRY_FLAGS[c]} {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold">Specs & Escrow Terms</label>
+                    <textarea
+                      rows={2}
+                      value={rfqNotes}
+                      onChange={(e) => setRfqNotes(e.target.value)}
+                      className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 outline-none"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="w-full rounded-xl mod-bar py-2 font-semibold text-white hover:bg-teal-700"
+                  >
+                    Submit RFQ (+40 XP)
+                  </button>
+                </form>
+              ) : (
+                <p className="mt-2 text-xs text-[var(--text-secondary)]">
+                  Click &ldquo;Request Quotation (RFQ)&rdquo; on any wholesale listing to configure MOQ, target price, and BricsPay Escrow terms.
+                </p>
+              )}
+            </div>
+
+            {rfqs.length > 0 && (
+              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+                <h3 className="text-xs font-bold uppercase text-[var(--text-secondary)]">
+                  Your Submitted RFQs ({rfqs.length})
+                </h3>
+                <div className="mt-2.5 space-y-2">
+                  {rfqs.map((r) => (
+                    <div
+                      key={r.id}
+                      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between font-semibold">
+                        <span className="truncate">{r.listingTitle}</span>
+                        <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                          <CheckCircle2 className="h-3 w-3" /> {r.status}
+                        </span>
+                      </div>
+                      <div className="mt-1 text-[11px] text-[var(--text-secondary)]">
+                        Qty: {r.quantity} • Dest: {COUNTRY_FLAGS[r.destination]} {r.destination}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: CROSS-BORDER LOGISTICS & CUSTOMS ESTIMATOR */}
+      {tab === "logistics" && (
+        <div className="grid gap-5 lg:grid-cols-2">
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+            <h2 className="text-base font-bold">BRICS+ Cross-Border Customs & Freight Estimator</h2>
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              Instant landed-cost estimate with preferential BRICS+ trade corridor tariffs
+            </p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 text-xs">
+              <div>
+                <label className="mb-1 block font-semibold">Origin Country</label>
+                <select
+                  value={origin}
+                  onChange={(e) => setOrigin(e.target.value as BricsCountry)}
+                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                >
+                  {COUNTRIES.map((c) => (
+                    <option key={c} value={c}>
+                      {COUNTRY_FLAGS[c]} {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block font-semibold">Destination Country</label>
+                <select
+                  value={destination}
+                  onChange={(e) => setDestination(e.target.value as BricsCountry)}
+                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                >
+                  {COUNTRIES.map((c) => (
+                    <option key={c} value={c}>
+                      {COUNTRY_FLAGS[c]} {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block font-semibold">
+                  Invoice Value (Local Settlement Base)
+                </label>
+                <input
+                  type="number"
+                  value={cargoValueUSD}
+                  onChange={(e) => setCargoValueUSD(Math.max(100, Number(e.target.value)))}
+                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block font-semibold">Shipment Weight (kg)</label>
+                <input
+                  type="number"
+                  value={weightKg}
+                  onChange={(e) => setWeightKg(Math.max(1, Number(e.target.value)))}
+                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+            <div className="text-xs font-bold uppercase mod-text">
+              AI Landed Cost Breakdown ({origin} → {destination})
+            </div>
+            <div className="mt-4 space-y-2.5 text-sm">
+              <div className="flex justify-between">
+                <span className="text-[var(--text-secondary)]">Estimated Transit Time</span>
+                <span className="font-semibold">{estDays}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[var(--text-secondary)]">Cargo Value</span>
+                <span className="font-semibold">{formatMoney(cargoValueUSD, currency)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[var(--text-secondary)]">BRICS Express Freight</span>
+                <span className="font-semibold">{formatMoney(freightUSD, currency)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[var(--text-secondary)]">Preferential Duty (6.5%)</span>
+                <span className="font-semibold">{formatMoney(dutyUSD, currency)}</span>
+              </div>
+              <div className="flex justify-between border-t border-[var(--border-subtle)] pt-2.5 text-base font-bold">
+                <span>Total Landed Cost</span>
+                <span className="mod-text">
+                  {formatMoney(landedUSD, currency)}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
