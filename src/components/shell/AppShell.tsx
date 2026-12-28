@@ -7,6 +7,7 @@ import {
   Newspaper,
   GraduationCap,
   Briefcase,
+  HeartPulse,
   ShieldCheck,
   Search,
   Sparkles,
@@ -76,6 +77,14 @@ const NAV_ITEMS: {
     icon: Briefcase,
     activeBg: "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-600/20",
     iconColor: "text-emerald-500",
+  },
+  {
+    id: "life",
+    label: "BricsLife",
+    sublabel: "Care • Flights • Weddings",
+    icon: HeartPulse,
+    activeBg: "bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white shadow-md shadow-fuchsia-600/20",
+    iconColor: "text-fuchsia-500",
   },
   {
     id: "identity",
@@ -396,7 +405,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile Bottom Nav */}
       <nav
         aria-label="Mobile Navigation"
-        className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-6 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1 py-1.5 lg:hidden"
+        className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-7 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-0.5 py-1.5 lg:hidden"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -406,12 +415,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               key={item.id}
               type="button"
               onClick={() => setActiveSection(item.id)}
-              className={`flex flex-col items-center gap-0.5 rounded-xl py-1 text-[10px] ${
+              className={`flex flex-col items-center gap-0.5 rounded-xl py-1 text-[9px] ${
                 active ? `${item.iconColor} font-bold` : "font-medium text-[var(--text-secondary)]"
               }`}
             >
               <Icon className="h-4 w-4" />
-              <span className="max-w-full truncate px-0.5">{item.label.split(" ")[0]}</span>
+              <span className="max-w-full truncate px-0.5">
+                {item.label.replace("Brics", "")}
+              </span>
             </button>
           );
         })}

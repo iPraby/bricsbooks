@@ -97,6 +97,7 @@ interface BricsContextValue extends BricsState {
     lessons: { title: string; duration: string; aiTakeaway: string }[];
   }) => void;
   expressInvestorInterest: (dealId: string, ticketUSD: number) => void;
+  bookLifeServiceWithWallet: (title: string, costBase: number, xpReward?: number) => boolean;
   advanceKycStep: () => void;
   addFundsToWallet: (amount: number, currency: CurrencyCode) => void;
   swapCurrency: (from: CurrencyCode, to: CurrencyCode, amountFrom: number) => void;
@@ -535,6 +536,40 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
     showToast(`Soft-committed local-currency ticket to Deal Room (+80 XP)`);
   };
 
+  const bookLifeServiceWithWallet = (
+    title: string,
+    costBase: number,
+    xpReward = 50
+  ) => {
+    const cost = costBase * FX_RATES[state.currency];
+    if (state.walletBalances[state.currency] < cost) {
+      showToast(`Insufficient ${state.currency} balance in BricsPay Wallet.`);
+      return false;
+    }
+    setState((prev) => ({
+      ...prev,
+      walletBalances: {
+        ...prev.walletBalances,
+        [prev.currency]: Number((prev.walletBalances[prev.currency] - cost).toFixed(2)),
+      },
+      transactions: [
+        {
+          id: `tx-${Date.now()}`,
+          type: "Debit",
+          title,
+          amount: Math.round(cost * 100) / 100,
+          currency: prev.currency,
+          timestamp: "Just now",
+          status: "Completed",
+        },
+        ...prev.transactions,
+      ],
+      xp: prev.xp + xpReward,
+    }));
+    showToast(`Confirmed: ${title} (+${xpReward} XP)`);
+    return true;
+  };
+
   const advanceKycStep = () => {
     setState((prev) => {
       const nextStep = Math.min(3, prev.bricsId.kycStep + 1) as 1 | 2 | 3;
@@ -683,6 +718,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
         toggleLessonComplete,
         publishCourse,
         expressInvestorInterest,
+        bookLifeServiceWithWallet,
         advanceKycStep,
         addFundsToWallet,
         swapCurrency,

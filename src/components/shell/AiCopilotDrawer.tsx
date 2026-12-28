@@ -34,8 +34,13 @@ const SECTION_SUGGESTIONS: Record<PrimarySection, string[]> = {
   ],
   investors: [
     "Run AI due-diligence comparison on NilePay vs VeldGrid",
-    "Which Seed/Series A deals match $25k ticket size?",
+    "Which Seed/Series A deals match local-currency ticket?",
     "Draft an investor intro note to Nadia Hassan",
+  ],
+  life: [
+    "Compare cardiac & orthopedic hospital packages in India vs UAE",
+    "Plan a 5-day cultural & trade trip from Delhi to Shanghai",
+    "Estimate a 200-guest destination wedding budget in Jaipur",
   ],
   identity: [
     "How does BricsID Trust Score unlock higher P2P limits?",

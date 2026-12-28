@@ -8,6 +8,7 @@ import { CommerceModule } from "@/components/modules/CommerceModule";
 import { NewsModule } from "@/components/modules/NewsModule";
 import { CoursesModule } from "@/components/modules/CoursesModule";
 import { InvestorsModule } from "@/components/modules/InvestorsModule";
+import { LifeModule } from "@/components/modules/LifeModule";
 import { IdentityWalletModule } from "@/components/modules/IdentityWalletModule";
 
 function ActiveModuleRouter() {
@@ -24,6 +25,8 @@ function ActiveModuleRouter() {
       return <CoursesModule />;
     case "investors":
       return <InvestorsModule />;
+    case "life":
+      return <LifeModule />;
     case "identity":
       return <IdentityWalletModule />;
     default:

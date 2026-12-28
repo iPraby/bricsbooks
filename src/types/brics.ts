@@ -8,6 +8,7 @@ export type PrimarySection =
   | "news"
   | "courses"
   | "investors"
+  | "life"
   | "identity";
 
 export type BricsCountry =
