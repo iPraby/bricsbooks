@@ -134,13 +134,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const settingsDialogRef = useRef<HTMLDialogElement>(null);
   const cartDialogRef = useRef<HTMLDialogElement>(null);
-  const [themePref, setThemePref] = useState<"light dark" | "light" | "dark">("light dark");
+  const [themePref, setThemePref] = useState<"light dark" | "light" | "dark">("light");
 
   useEffect(() => {
     try {
       const saved = localStorage.getItem("color-scheme");
       if (saved === "light" || saved === "dark") {
         setThemePref(saved);
+      } else if (saved === "system") {
+        setThemePref("light dark");
+      } else {
+        setThemePref("light");
       }
     } catch {
       // ignore
@@ -186,7 +190,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     document.documentElement.style.colorScheme = next;
     try {
       if (next === "light dark") {
-        localStorage.removeItem("color-scheme");
+        localStorage.setItem("color-scheme", "system");
       } else {
         localStorage.setItem("color-scheme", next);
       }

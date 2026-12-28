@@ -135,9 +135,13 @@ export function GovModule() {
   // Official Advisory / Townhall state
   const [advisoryText, setAdvisoryText] = useState("");
 
+  const [govTier, setGovTier] = useState<"FED" | "MH" | "KA" | "DL">("FED");
+  const [govGrade, setGovGrade] = useState<"L1" | "L2" | "L3" | "L4">("L2");
+
   const activeDept = bricsId.govDepartment ?? "Commerce & Customs";
   const activeDeptMeta =
     GOV_DEPARTMENTS.find((d) => d.id === activeDept) ?? GOV_DEPARTMENTS[0];
+  const fullGovId = `GOV-IN-${govTier}-${activeDeptMeta.code}-${govGrade}-048291-7`;
 
   return (
     <div className="space-y-5">
@@ -183,26 +187,50 @@ export function GovModule() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="mod-soft rounded-lg px-2.5 py-0.5 font-mono font-bold">
-              GOV-IN-{activeDeptMeta.code}-2026
+              {fullGovId}
             </span>
             <span className="font-bold">Ministry / Dept: {activeDept}</span>
           </div>
           <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
-            Authorized Scope: {activeDeptMeta.scope}
+            Scope: {activeDeptMeta.scope} • Bound to Citizen BricsID ({bricsId.idNumber})
           </p>
         </div>
-        <select
-          aria-label="Switch Government Department"
-          value={activeDept}
-          onChange={(e) => setGovDepartment(e.target.value as GovDepartment)}
-          className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-xs font-semibold outline-none"
-        >
-          {GOV_DEPARTMENTS.map((d) => (
-            <option key={d.id} value={d.id}>
-              Dept: {d.id}
-            </option>
-          ))}
-        </select>
+        <div className="flex flex-wrap gap-2">
+          <select
+            aria-label="Jurisdiction Level"
+            value={govTier}
+            onChange={(e) => setGovTier(e.target.value as "FED" | "MH" | "KA" | "DL")}
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-semibold outline-none"
+          >
+            <option value="FED">Level: Federal (FED)</option>
+            <option value="MH">State: Maharashtra (MH)</option>
+            <option value="KA">State: Karnataka (KA)</option>
+            <option value="DL">UT: Delhi (DL)</option>
+          </select>
+          <select
+            aria-label="Authority Grade"
+            value={govGrade}
+            onChange={(e) => setGovGrade(e.target.value as "L1" | "L2" | "L3" | "L4")}
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-semibold outline-none"
+          >
+            <option value="L1">L1 • Desk Reviewer</option>
+            <option value="L2">L2 • Nodal Approver</option>
+            <option value="L3">L3 • Joint Secretary</option>
+            <option value="L4">L4 • Minister / Head</option>
+          </select>
+          <select
+            aria-label="Switch Government Department"
+            value={activeDept}
+            onChange={(e) => setGovDepartment(e.target.value as GovDepartment)}
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold outline-none"
+          >
+            {GOV_DEPARTMENTS.map((d) => (
+              <option key={d.id} value={d.id}>
+                Dept: {d.id}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {/* TAB 1: G2B PUBLIC TENDERS */}

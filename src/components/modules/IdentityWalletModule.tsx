@@ -132,7 +132,7 @@ export function IdentityWalletModule() {
                 </div>
                 <div className="mt-0.5 font-mono text-sm font-bold">
                   {role === "Government"
-                    ? `GOV-IN-${(bricsId.govDepartment ?? "COMM").slice(0, 4).toUpperCase()}-2026`
+                    ? `GOV-IN-FED-${(bricsId.govDepartment ?? "COMM").slice(0, 4).toUpperCase()}-L2-048291-7`
                     : bricsId.idNumber}
                 </div>
               </div>

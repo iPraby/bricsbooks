@@ -2,7 +2,7 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --bg-app: light-dark(#f0f4fa, #070b14);
   --bg-surface: light-dark(#ffffff, #101827);
   --bg-elevated: light-dark(#f5f7fc, #172135);

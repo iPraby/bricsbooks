@@ -30,10 +30,10 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        <meta name="color-scheme" content="light dark" />
+        <meta name="color-scheme" content="light" />
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var s=localStorage.getItem("color-scheme");var m=document.querySelector('meta[name="color-scheme"]');if(s==="light"||s==="dark"){m.content=s;document.documentElement.dataset.theme=s;document.documentElement.style.colorScheme=s;}else{var d=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=d;document.documentElement.style.colorScheme="light dark";}}catch(e){}`,
+            __html: `try{var s=localStorage.getItem("color-scheme");var m=document.querySelector('meta[name="color-scheme"]');if(s==="dark"||s==="light"){m.content=s;document.documentElement.dataset.theme=s;document.documentElement.style.colorScheme=s;}else if(s==="system"){var d=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";m.content="light dark";document.documentElement.dataset.theme=d;document.documentElement.style.colorScheme="light dark";}else{m.content="light";document.documentElement.dataset.theme="light";document.documentElement.style.colorScheme="light";}}catch(e){}`,
           }}
         />
       </head>
