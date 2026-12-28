@@ -21,6 +21,7 @@ import {
   WholesaleListing,
   CountryPolicy,
   TakedownTicket,
+  GovDepartment,
 } from "@/types/brics";
 import {
   FX_RATES,
@@ -116,6 +117,7 @@ interface BricsContextValue extends BricsState {
   expressInvestorInterest: (dealId: string, ticketUSD: number) => void;
   bookLifeServiceWithWallet: (title: string, costBase: number, xpReward?: number) => boolean;
   updateCountryPolicy: (country: BricsCountry, patch: Partial<CountryPolicy>) => void;
+  setGovDepartment: (dept: GovDepartment) => void;
   raiseTakedownTicket: (input: {
     postId: string;
     requestingCountry: BricsCountry;
@@ -357,6 +359,14 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
     showToast(`Updated ${country} Sovereign Trade & Education Policy`);
   };
 
+  const setGovDepartment = (dept: GovDepartment) => {
+    setState((prev) => ({
+      ...prev,
+      bricsId: { ...prev.bricsId, govDepartment: dept },
+    }));
+    showToast(`Active Government Department: ${dept}`);
+  };
+
   const raiseTakedownTicket = (input: {
     postId: string;
     requestingCountry: BricsCountry;
@@ -367,6 +377,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
     const post = state.posts.find((p) => p.id === input.postId);
     if (!post || !input.governmentOrderNumber.trim() || !input.reason.trim()) return;
     const ticketNum = `TKT-BRICS-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+    const dept = state.bricsId.govDepartment ?? "Digital & IT";
     const newTicket: TakedownTicket = {
       id: `tkt-${Date.now()}`,
       ticketNumber: ticketNum,
@@ -374,6 +385,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
       postAuthor: post.author,
       postExcerpt: post.content.slice(0, 90),
       requestingCountry: input.requestingCountry,
+      requestingDepartment: dept,
       governmentOrderNumber: input.governmentOrderNumber.trim(),
       policyViolated: input.policyViolated,
       reason: input.reason.trim(),
@@ -386,7 +398,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       takedownTickets: [newTicket, ...prev.takedownTickets],
     }));
-    showToast(`Ticket ${ticketNum} raised for BRICS Entity review`);
+    showToast(`Ticket ${ticketNum} raised by ${dept} for BRICS Entity review`);
   };
 
   const reviewTakedownTicket = (ticketId: string, decision: "Executed" | "Rejected") => {
@@ -902,6 +914,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
         expressInvestorInterest,
         bookLifeServiceWithWallet,
         updateCountryPolicy,
+        setGovDepartment,
         raiseTakedownTicket,
         reviewTakedownTicket,
         advanceKycStep,

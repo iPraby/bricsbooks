@@ -449,7 +449,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <div className="brics-card mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-xs">
                   <div className="flex items-center gap-2">
                     <span className="mod-soft rounded-lg px-2 py-0.5 font-bold">
-                      {role} Mode
+                      {role === "Government"
+                        ? `Gov: ${bricsId.govDepartment ?? "Commerce & Customs"}`
+                        : `${role} Mode`}
                     </span>
                     <span className="text-[var(--text-secondary)]">
                       {role === "Citizen" && "Social, Cultural Stories, BricsLife, News & Learning"}

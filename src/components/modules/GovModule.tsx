@@ -14,7 +14,20 @@ import {
 } from "lucide-react";
 import { useBrics } from "@/context/BricsContext";
 import { COUNTRY_FLAGS, formatMoney } from "@/data/mockData";
-import { BricsCountry, UniversitySchool } from "@/types/brics";
+import { BricsCountry, GovDepartment, UniversitySchool } from "@/types/brics";
+
+const GOV_DEPARTMENTS: {
+  id: GovDepartment;
+  scope: string;
+  code: string;
+}[] = [
+  { id: "Commerce & Customs", scope: "G2B Tenders, Customs Pre-Clearance & Product Rules", code: "COMM" },
+  { id: "Health & Medical", scope: "BricsCare Hospitals, Medical e-Visas & Pharma Rules", code: "HLTH" },
+  { id: "Education & Skills", scope: "BricsLearn Credits, Diplomas & Education Policies", code: "EDUC" },
+  { id: "Digital & IT", scope: "Sovereign Takedown Tickets, DPI & Townhalls", code: "DGIT" },
+  { id: "Finance & Central Bank", scope: "BricsPay Local-Currency Rails & Financial Tickets", code: "FINC" },
+  { id: "External Affairs & Visas", scope: "Cross-Border Visas, Treaties & Consular Alerts", code: "EXAF" },
+];
 
 const PRODUCT_CATEGORIES = [
   "Clean Energy",
@@ -39,6 +52,7 @@ export function GovModule() {
     createPost,
     posts,
     bricsId,
+    setGovDepartment,
     countryPolicies,
     updateCountryPolicy,
     takedownTickets,
@@ -121,6 +135,10 @@ export function GovModule() {
   // Official Advisory / Townhall state
   const [advisoryText, setAdvisoryText] = useState("");
 
+  const activeDept = bricsId.govDepartment ?? "Commerce & Customs";
+  const activeDeptMeta =
+    GOV_DEPARTMENTS.find((d) => d.id === activeDept) ?? GOV_DEPARTMENTS[0];
+
   return (
     <div className="space-y-5">
       {/* Header */}
@@ -130,14 +148,14 @@ export function GovModule() {
             BricsGov — Sovereign Entity, Customs & Content Governance
           </h1>
           <p className="text-xs text-[var(--text-secondary)]">
-            Publish G2B tenders, approve e-Visas & customs, and set country-level product, education & post filters
+            Department-scoped government portal with Gov BricsID credentials & trackable BRICS compliance tickets
           </p>
         </div>
         <div className="grid w-full grid-cols-2 gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-[11px] font-semibold sm:flex sm:w-auto sm:text-xs">
           {[
             { id: "tenders" as const, label: "G2B Tenders", icon: Landmark },
             { id: "clearances" as const, label: "Visa & Customs", icon: Stamp },
-            { id: "policies" as const, label: "Policy & Filters", icon: ShieldCheck },
+            { id: "policies" as const, label: "Policy & Tickets", icon: ShieldCheck },
             { id: "advisories" as const, label: "Townhalls", icon: Megaphone },
           ].map((t) => {
             const Icon = t.icon;
@@ -158,6 +176,33 @@ export function GovModule() {
             );
           })}
         </div>
+      </div>
+
+      {/* Active Ministry / Department Credential Bar */}
+      <div className="brics-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 text-xs">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="mod-soft rounded-lg px-2.5 py-0.5 font-mono font-bold">
+              GOV-IN-{activeDeptMeta.code}-2026
+            </span>
+            <span className="font-bold">Ministry / Dept: {activeDept}</span>
+          </div>
+          <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
+            Authorized Scope: {activeDeptMeta.scope}
+          </p>
+        </div>
+        <select
+          aria-label="Switch Government Department"
+          value={activeDept}
+          onChange={(e) => setGovDepartment(e.target.value as GovDepartment)}
+          className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-xs font-semibold outline-none"
+        >
+          {GOV_DEPARTMENTS.map((d) => (
+            <option key={d.id} value={d.id}>
+              Dept: {d.id}
+            </option>
+          ))}
+        </select>
       </div>
 
       {/* TAB 1: G2B PUBLIC TENDERS */}
@@ -602,8 +647,9 @@ export function GovModule() {
                         </span>
                       </div>
                       <div className="mt-1 font-semibold">
-                        {COUNTRY_FLAGS[tkt.requestingCountry]} Order: {tkt.governmentOrderNumber} •{" "}
-                        {tkt.policyViolated}
+                        {COUNTRY_FLAGS[tkt.requestingCountry]}{" "}
+                        {tkt.requestingDepartment ? `${tkt.requestingDepartment} • ` : ""}
+                        Order: {tkt.governmentOrderNumber} • {tkt.policyViolated}
                       </div>
                       <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
                         {tkt.reason}

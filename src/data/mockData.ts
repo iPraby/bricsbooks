@@ -67,6 +67,7 @@ export const INITIAL_BRICS_ID: BricsIDProfile = {
   biometricLinked: true,
   issuedAt: "2026-04-12",
   qrHash: "did:brics:in:8842991042f9a1c",
+  govDepartment: "Commerce & Customs",
 };
 
 export const INITIAL_WALLET_BALANCES: Record<CurrencyCode, number> = {

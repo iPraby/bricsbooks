@@ -15,13 +15,23 @@ import {
 } from "lucide-react";
 import { useBrics } from "@/context/BricsContext";
 import { COUNTRY_FLAGS, CURRENCY_SYMBOLS, FX_RATES } from "@/data/mockData";
-import { CurrencyCode } from "@/types/brics";
+import { CurrencyCode, GovDepartment } from "@/types/brics";
 
 const CURRENCIES: CurrencyCode[] = ["INR", "CNY", "RUB", "BRL", "ZAR", "AED"];
+const GOV_DEPARTMENTS: GovDepartment[] = [
+  "Commerce & Customs",
+  "Health & Medical",
+  "Education & Skills",
+  "Digital & IT",
+  "Finance & Central Bank",
+  "External Affairs & Visas",
+];
 
 export function IdentityWalletModule() {
   const {
+    role,
     bricsId,
+    setGovDepartment,
     advanceKycStep,
     walletBalances,
     transactions,
@@ -96,7 +106,9 @@ export function IdentityWalletModule() {
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-[11px] font-bold uppercase tracking-widest text-teal-300">
-                  BRICS+ Digital Identity Card
+                  {role === "Government"
+                    ? `Sovereign Government Credential • ${bricsId.govDepartment ?? "Commerce & Customs"}`
+                    : "BRICS+ Digital Identity Card"}
                 </div>
                 <div className="mt-1 text-lg font-bold">
                   {COUNTRY_FLAGS[bricsId.country]} {bricsId.fullName}
@@ -109,14 +121,20 @@ export function IdentityWalletModule() {
                     : "bg-amber-500 text-slate-950"
                 }`}
               >
-                {bricsId.kycStatus}
+                {role === "Government" ? "Official Signatory" : bricsId.kycStatus}
               </span>
             </div>
 
             <div className="mt-5 grid grid-cols-2 gap-4 text-xs">
               <div>
-                <div className="text-slate-400">BricsID Number</div>
-                <div className="mt-0.5 font-mono text-sm font-bold">{bricsId.idNumber}</div>
+                <div className="text-slate-400">
+                  {role === "Government" ? "Gov BricsID Number" : "BricsID Number"}
+                </div>
+                <div className="mt-0.5 font-mono text-sm font-bold">
+                  {role === "Government"
+                    ? `GOV-IN-${(bricsId.govDepartment ?? "COMM").slice(0, 4).toUpperCase()}-2026`
+                    : bricsId.idNumber}
+                </div>
               </div>
               <div>
                 <div className="text-slate-400">Trust Score</div>
@@ -125,8 +143,14 @@ export function IdentityWalletModule() {
                 </div>
               </div>
               <div>
-                <div className="text-slate-400">DID Hash</div>
-                <div className="mt-0.5 truncate font-mono text-[11px]">{bricsId.qrHash}</div>
+                <div className="text-slate-400">
+                  {role === "Government" ? "Departmental Scope" : "DID Hash"}
+                </div>
+                <div className="mt-0.5 truncate font-mono text-[11px]">
+                  {role === "Government"
+                    ? `${bricsId.govDepartment ?? "Commerce & Customs"} (Tier-2)`
+                    : bricsId.qrHash}
+                </div>
               </div>
               <div className="flex items-center justify-end">
                 <div className="rounded-xl bg-white p-2 text-slate-900">
@@ -134,6 +158,25 @@ export function IdentityWalletModule() {
                 </div>
               </div>
             </div>
+
+            {role === "Government" && (
+              <div className="mt-4 border-t border-white/15 pt-3 text-xs">
+                <label className="mb-1 block text-slate-300">
+                  Active Ministry / Department Credential
+                </label>
+                <select
+                  value={bricsId.govDepartment ?? "Commerce & Customs"}
+                  onChange={(e) => setGovDepartment(e.target.value as GovDepartment)}
+                  className="w-full rounded-xl border border-white/20 bg-slate-900/80 px-3 py-2 text-xs text-white outline-none"
+                >
+                  {GOV_DEPARTMENTS.map((dept) => (
+                    <option key={dept} value={dept}>
+                      {dept}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
 
           {/* 3-Step KYC Wizard */}

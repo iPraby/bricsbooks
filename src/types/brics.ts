@@ -24,6 +24,14 @@ export type BricsCountry =
   | "Iran"
   | "Saudi Arabia";
 
+export type GovDepartment =
+  | "Commerce & Customs"
+  | "Health & Medical"
+  | "Education & Skills"
+  | "Digital & IT"
+  | "Finance & Central Bank"
+  | "External Affairs & Visas";
+
 export interface BricsIDProfile {
   idNumber: string;
   fullName: string;
@@ -34,6 +42,7 @@ export interface BricsIDProfile {
   biometricLinked: boolean;
   issuedAt: string;
   qrHash: string;
+  govDepartment?: GovDepartment;
 }
 
 export interface SocialComment {
@@ -259,6 +268,7 @@ export interface TakedownTicket {
   postAuthor: string;
   postExcerpt: string;
   requestingCountry: BricsCountry;
+  requestingDepartment?: GovDepartment;
   governmentOrderNumber: string;
   policyViolated: string;
   reason: string;
