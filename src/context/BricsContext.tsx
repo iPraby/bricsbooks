@@ -239,6 +239,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
       Merchant: "commerce",
       Educator: "courses",
       Investor: "investors",
+      Government: "gov",
     };
     const nextSection = roleDefaultSection[role];
     setState((prev) => ({ ...prev, role, activeSection: nextSection }));

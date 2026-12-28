@@ -8,6 +8,7 @@ import {
   GraduationCap,
   Briefcase,
   HeartPulse,
+  Landmark,
   ShieldCheck,
   Search,
   Sparkles,
@@ -87,6 +88,14 @@ const NAV_ITEMS: {
     iconColor: "text-fuchsia-500",
   },
   {
+    id: "gov",
+    label: "BricsGov",
+    sublabel: "Tenders • Customs • Visas",
+    icon: Landmark,
+    activeBg: "bg-gradient-to-r from-indigo-700 to-blue-700 text-white shadow-md shadow-indigo-700/20",
+    iconColor: "text-indigo-500",
+  },
+  {
     id: "identity",
     label: "BricsID & Pay",
     sublabel: "Digital ID • BricsPay",
@@ -97,7 +106,7 @@ const NAV_ITEMS: {
 ];
 
 const CURRENCIES: CurrencyCode[] = ["INR", "CNY", "RUB", "BRL", "ZAR", "AED"];
-const ROLES: UserRole[] = ["Citizen", "Merchant", "Educator", "Investor"];
+const ROLES: UserRole[] = ["Citizen", "Merchant", "Educator", "Investor", "Government"];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const {
@@ -356,6 +365,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             Merchant: ["commerce", "social", "news", "investors", "identity"],
             Educator: ["courses", "social", "news", "identity"],
             Investor: ["investors", "news", "social", "identity"],
+            Government: ["gov", "news", "commerce", "social", "identity"],
           };
           const allowed = ROLE_SECTIONS[role];
           const visibleNavItems = allowed
@@ -416,6 +426,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       {role === "Merchant" && "Export-Import AI Rating, BricsTrade RFQs & BricsFreight."}
                       {role === "Educator" && "Open Faculty Studio, AI 6-lang dubs & Live Campus."}
                       {role === "Investor" && "AI Due-Diligence, Deal Rooms & BricsMeet Pitch Rooms."}
+                      {role === "Government" && "G2B Tenders, e-Visa & Customs approvals, & Townhalls."}
                     </p>
                     <div className="border-t border-[var(--border-subtle)] pt-2">
                       <div className="flex items-center justify-between text-xs font-semibold">
@@ -445,6 +456,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       {role === "Merchant" && "BricsMart, BricsTrade B2B, Export-Import AI & Trade Finance"}
                       {role === "Educator" && "BricsLearn Digital University, Live Classes & Faculty Payouts"}
                       {role === "Investor" && "BricsVentures Deal Rooms, Macro Radar & Founder Network"}
+                      {role === "Government" && "BricsGov Tenders, e-Visa & Customs Clearances, & Townhalls"}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">

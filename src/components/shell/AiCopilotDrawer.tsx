@@ -42,6 +42,11 @@ const SECTION_SUGGESTIONS: Record<PrimarySection, string[]> = {
     "Plan a 5-day cultural & trade trip from Delhi to Shanghai",
     "Estimate a 200-guest destination wedding budget in Jaipur",
   ],
+  gov: [
+    "Audit active G2B infrastructure tender bids for compliance",
+    "Summarize pending BRICS+ medical e-Visa & customs clearances",
+    "Draft an official local-currency trade corridor advisory",
+  ],
   identity: [
     "How does BricsID Trust Score unlock higher P2P limits?",
     "What is the best zero-spread FX swap right now?",

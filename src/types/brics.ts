@@ -1,6 +1,6 @@
 export type CurrencyCode = "INR" | "CNY" | "RUB" | "BRL" | "ZAR" | "AED";
 
-export type UserRole = "Citizen" | "Merchant" | "Educator" | "Investor";
+export type UserRole = "Citizen" | "Merchant" | "Educator" | "Investor" | "Government";
 
 export type PrimarySection =
   | "social"
@@ -9,6 +9,7 @@ export type PrimarySection =
   | "courses"
   | "investors"
   | "life"
+  | "gov"
   | "identity";
 
 export type BricsCountry =
