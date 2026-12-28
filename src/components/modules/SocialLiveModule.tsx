@@ -158,6 +158,7 @@ export function SocialLiveModule() {
   const [newPostText, setNewPostText] = useState("");
   const [newPostChannel, setNewPostChannel] = useState("#CrossBorderTrade");
   const [translatedPosts, setTranslatedPosts] = useState<Record<string, boolean>>({});
+  const [summaryOpen, setSummaryOpen] = useState<Record<string, boolean>>({});
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
 
   // Live room controls
@@ -652,18 +653,32 @@ export function SocialLiveModule() {
                         </div>
                       </div>
                     </button>
-                    {post.translatedContent && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setTranslatedPosts((prev) => ({ ...prev, [post.id]: !prev[post.id] }))
-                        }
-                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] px-2 py-1 text-[11px] font-medium hover:mod-border"
-                      >
-                        <Languages className="h-3.5 w-3.5 mod-text" />
-                        <span>{showTranslated ? "Original" : "AI Translate"}</span>
-                      </button>
-                    )}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {post.aiSummary && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSummaryOpen((prev) => ({ ...prev, [post.id]: !prev[post.id] }))
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] px-2 py-1 text-[11px] font-medium hover:mod-border"
+                        >
+                          <Sparkles className="h-3.5 w-3.5 mod-text" />
+                          <span>{summaryOpen[post.id] ? "Hide Summary" : "AI Summary"}</span>
+                        </button>
+                      )}
+                      {post.translatedContent && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setTranslatedPosts((prev) => ({ ...prev, [post.id]: !prev[post.id] }))
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] px-2 py-1 text-[11px] font-medium hover:mod-border"
+                        >
+                          <Languages className="h-3.5 w-3.5 mod-text" />
+                          <span>{showTranslated ? "Original" : "AI Translate"}</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   <p className="mt-3 text-sm leading-relaxed">
@@ -672,11 +687,11 @@ export function SocialLiveModule() {
                       : post.content}
                   </p>
 
-                  {post.aiSummary && (
+                  {post.aiSummary && summaryOpen[post.id] && (
                     <div className="mt-3 flex items-start gap-2 rounded-xl mod-soft px-3 py-2 text-xs mod-text">
                       <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                       <span>
-                        <strong>BricsAI TL;DR:</strong> {post.aiSummary}
+                        <strong>BricsAI Summary:</strong> {post.aiSummary}
                       </span>
                     </div>
                   )}
