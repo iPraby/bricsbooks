@@ -250,6 +250,20 @@ export interface CountryPolicy {
   filteringLevel: "Light" | "Moderate" | "Strict";
   blockedProductCategories: string[];
   blockedCourseSchools: UniversitySchool[];
-  autoTakedownKeywords: string[];
-  takenDownPostIds: string[];
+}
+
+export interface TakedownTicket {
+  id: string;
+  ticketNumber: string;
+  postId: string;
+  postAuthor: string;
+  postExcerpt: string;
+  requestingCountry: BricsCountry;
+  governmentOrderNumber: string;
+  policyViolated: string;
+  reason: string;
+  status: "Pending BRICS Review" | "Executed" | "Rejected";
+  reviewedByEntity: string;
+  createdAt: string;
+  updatedAt: string;
 }

@@ -20,6 +20,7 @@ import {
   WalletTransaction,
   WholesaleListing,
   CountryPolicy,
+  TakedownTicket,
 } from "@/types/brics";
 import {
   FX_RATES,
@@ -63,6 +64,7 @@ interface BricsState {
   deals: InvestorDeal[];
   quests: GamificationQuest[];
   countryPolicies: Record<string, CountryPolicy>;
+  takedownTickets: TakedownTicket[];
   toastMessage: string | null;
 }
 
@@ -114,7 +116,14 @@ interface BricsContextValue extends BricsState {
   expressInvestorInterest: (dealId: string, ticketUSD: number) => void;
   bookLifeServiceWithWallet: (title: string, costBase: number, xpReward?: number) => boolean;
   updateCountryPolicy: (country: BricsCountry, patch: Partial<CountryPolicy>) => void;
-  togglePostTakedown: (country: BricsCountry, postId: string) => void;
+  raiseTakedownTicket: (input: {
+    postId: string;
+    requestingCountry: BricsCountry;
+    governmentOrderNumber: string;
+    policyViolated: string;
+    reason: string;
+  }) => void;
+  reviewTakedownTicket: (ticketId: string, decision: "Executed" | "Rejected") => void;
   advanceKycStep: () => void;
   addFundsToWallet: (amount: number, currency: CurrencyCode) => void;
   swapCurrency: (from: CurrencyCode, to: CurrencyCode, amountFrom: number) => void;
@@ -128,26 +137,38 @@ const DEFAULT_COUNTRY_POLICIES: Record<string, CountryPolicy> = {
     filteringLevel: "Moderate",
     blockedProductCategories: [],
     blockedCourseSchools: [],
-    autoTakedownKeywords: ["unlicensed drone", "illegal crypto"],
-    takenDownPostIds: [],
   },
   China: {
     country: "China",
     filteringLevel: "Strict",
     blockedProductCategories: ["Chemicals & Pharma"],
     blockedCourseSchools: [],
-    autoTakedownKeywords: ["unverified vpn", "illegal crypto"],
-    takenDownPostIds: [],
   },
   UAE: {
     country: "UAE",
     filteringLevel: "Moderate",
     blockedProductCategories: [],
     blockedCourseSchools: [],
-    autoTakedownKeywords: ["unlicensed forex"],
-    takenDownPostIds: [],
   },
 };
+
+const INITIAL_TICKETS: TakedownTicket[] = [
+  {
+    id: "tkt-init-1",
+    ticketNumber: "TKT-BRICS-2026-1001",
+    postId: "post-sample-archived",
+    postAuthor: "Demo Merchant",
+    postExcerpt: "Unregistered cross-border forex scheme...",
+    requestingCountry: "India",
+    governmentOrderNumber: "GO-IN-FIN-2026-89",
+    policyViolated: "Unregistered Financial Solicitation (Sec 4.2)",
+    reason: "Order passed by National Financial Regulator; entity lacked BricsPay & Central Bank license.",
+    status: "Executed",
+    reviewedByEntity: "BRICS Sovereign Compliance Council",
+    createdAt: "Dec 27, 2026",
+    updatedAt: "Dec 27, 2026",
+  },
+];
 
 const defaultState: Omit<BricsState, "toastMessage"> = {
   activeSection: "social",
@@ -173,6 +194,7 @@ const defaultState: Omit<BricsState, "toastMessage"> = {
   deals: INITIAL_DEALS,
   quests: INITIAL_QUESTS,
   countryPolicies: DEFAULT_COUNTRY_POLICIES,
+  takedownTickets: INITIAL_TICKETS,
 };
 
 const BricsContext = createContext<BricsContextValue | null>(null);
@@ -308,34 +330,12 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
       likedByMe: true,
       comments: [],
     };
-    const activePolicy = state.countryPolicies[state.bricsId.country];
-    const matchedKeyword = activePolicy?.autoTakedownKeywords.find((kw) =>
-      content.toLowerCase().includes(kw.toLowerCase())
-    );
-    setState((prev) => {
-      const nextPolicies = matchedKeyword
-        ? {
-            ...prev.countryPolicies,
-            [prev.bricsId.country]: {
-              ...activePolicy,
-              takenDownPostIds: [...activePolicy.takenDownPostIds, newPost.id],
-            },
-          }
-        : prev.countryPolicies;
-      return {
-        ...prev,
-        posts: [newPost, ...prev.posts],
-        countryPolicies: nextPolicies,
-        xp: prev.xp + 25,
-      };
-    });
-    if (matchedKeyword) {
-      showToast(
-        `Auto-taken down in ${state.bricsId.country} (matched policy keyword: "${matchedKeyword}")`
-      );
-    } else {
-      showToast("Published to BRICS+ Social Feed (+25 XP)");
-    }
+    setState((prev) => ({
+      ...prev,
+      posts: [newPost, ...prev.posts],
+      xp: prev.xp + 25,
+    }));
+    showToast("Published to BRICS+ Social Feed (+25 XP)");
   };
 
   const updateCountryPolicy = (country: BricsCountry, patch: Partial<CountryPolicy>) => {
@@ -345,8 +345,6 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
         filteringLevel: "Moderate",
         blockedProductCategories: [],
         blockedCourseSchools: [],
-        autoTakedownKeywords: [],
-        takenDownPostIds: [],
       };
       return {
         ...prev,
@@ -356,32 +354,55 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
         },
       };
     });
-    showToast(`Updated ${country} Sovereign Content Policy`);
+    showToast(`Updated ${country} Sovereign Trade & Education Policy`);
   };
 
-  const togglePostTakedown = (country: BricsCountry, postId: string) => {
-    setState((prev) => {
-      const current: CountryPolicy = prev.countryPolicies[country] ?? {
-        country,
-        filteringLevel: "Moderate",
-        blockedProductCategories: [],
-        blockedCourseSchools: [],
-        autoTakedownKeywords: [],
-        takenDownPostIds: [],
-      };
-      const exists = current.takenDownPostIds.includes(postId);
-      const nextIds = exists
-        ? current.takenDownPostIds.filter((id) => id !== postId)
-        : [...current.takenDownPostIds, postId];
-      return {
-        ...prev,
-        countryPolicies: {
-          ...prev.countryPolicies,
-          [country]: { ...current, takenDownPostIds: nextIds },
-        },
-      };
-    });
-    showToast(`Updated post moderation status in ${country}`);
+  const raiseTakedownTicket = (input: {
+    postId: string;
+    requestingCountry: BricsCountry;
+    governmentOrderNumber: string;
+    policyViolated: string;
+    reason: string;
+  }) => {
+    const post = state.posts.find((p) => p.id === input.postId);
+    if (!post || !input.governmentOrderNumber.trim() || !input.reason.trim()) return;
+    const ticketNum = `TKT-BRICS-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+    const newTicket: TakedownTicket = {
+      id: `tkt-${Date.now()}`,
+      ticketNumber: ticketNum,
+      postId: post.id,
+      postAuthor: post.author,
+      postExcerpt: post.content.slice(0, 90),
+      requestingCountry: input.requestingCountry,
+      governmentOrderNumber: input.governmentOrderNumber.trim(),
+      policyViolated: input.policyViolated,
+      reason: input.reason.trim(),
+      status: "Pending BRICS Review",
+      reviewedByEntity: "BRICS Sovereign Compliance Council",
+      createdAt: "Just now",
+      updatedAt: "Just now",
+    };
+    setState((prev) => ({
+      ...prev,
+      takedownTickets: [newTicket, ...prev.takedownTickets],
+    }));
+    showToast(`Ticket ${ticketNum} raised for BRICS Entity review`);
+  };
+
+  const reviewTakedownTicket = (ticketId: string, decision: "Executed" | "Rejected") => {
+    setState((prev) => ({
+      ...prev,
+      takedownTickets: prev.takedownTickets.map((t) =>
+        t.id === ticketId
+          ? { ...t, status: decision, updatedAt: "Just now" }
+          : t
+      ),
+    }));
+    showToast(
+      decision === "Executed"
+        ? "BRICS Compliance Entity executed takedown order"
+        : "BRICS Compliance Entity rejected takedown ticket"
+    );
   };
 
   const toggleLikePost = (postId: string) => {
@@ -881,7 +902,8 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
         expressInvestorInterest,
         bookLifeServiceWithWallet,
         updateCountryPolicy,
-        togglePostTakedown,
+        raiseTakedownTicket,
+        reviewTakedownTicket,
         advanceKycStep,
         addFundsToWallet,
         swapCurrency,

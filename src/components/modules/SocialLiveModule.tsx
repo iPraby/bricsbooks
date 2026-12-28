@@ -145,7 +145,7 @@ export function SocialLiveModule() {
     openAiWithPrompt,
     setActiveSection,
     bricsId,
-    countryPolicies,
+    takedownTickets,
     showToast,
   } = useBrics();
 
@@ -154,6 +154,7 @@ export function SocialLiveModule() {
   const [spaceTab, setSpaceTab] = useState<"moments" | "roots" | "circle">("moments");
   const [circleJoined, setCircleJoined] = useState<Record<string, boolean>>({});
   const [echoedPosts, setEchoedPosts] = useState<Record<string, boolean>>({});
+  const [expandedTicketId, setExpandedTicketId] = useState<string | null>(null);
   const [creatorFormat, setCreatorFormat] = useState<"All" | "Short Reel" | "Video" | "Micro-Thread">("All");
   const [channelFilter, setChannelFilter] = useState<string>("All");
   const [newPostText, setNewPostText] = useState("");
@@ -613,24 +614,63 @@ export function SocialLiveModule() {
 
             {/* Posts */}
             {filteredPosts.map((post) => {
-              const activePolicy = countryPolicies[bricsId.country];
-              const isTakenDown =
-                activePolicy?.takenDownPostIds.includes(post.id) ||
-                activePolicy?.autoTakedownKeywords.some((kw) =>
-                  post.content.toLowerCase().includes(kw.toLowerCase())
-                );
-              if (isTakenDown) {
+              const executedTicket = takedownTickets.find(
+                (t) =>
+                  t.postId === post.id &&
+                  t.requestingCountry === bricsId.country &&
+                  t.status === "Executed"
+              );
+              if (executedTicket) {
+                const isExpanded = expandedTicketId === executedTicket.id;
                 return (
                   <article
                     key={post.id}
-                    className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs"
+                    className="rounded-2xl border border-rose-500/35 bg-rose-500/10 p-4 text-xs"
                   >
-                    <div className="font-bold text-rose-700 dark:text-rose-300">
-                      Post Restricted in {COUNTRY_FLAGS[bricsId.country]} {bricsId.country}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="font-bold text-rose-700 dark:text-rose-300">
+                        Taken down by {executedTicket.reviewedByEntity} pursuant to{" "}
+                        {COUNTRY_FLAGS[executedTicket.requestingCountry]}{" "}
+                        {executedTicket.requestingCountry} Government Order
+                      </div>
+                      <span className="rounded-lg bg-rose-500/20 px-2 py-0.5 font-mono text-[11px] font-bold text-rose-800 dark:text-rose-200">
+                        {executedTicket.ticketNumber}
+                      </span>
                     </div>
                     <p className="mt-1 text-[var(--text-secondary)]">
-                      Removed under {bricsId.country} Sovereign Content Policy ({activePolicy.filteringLevel} mode). Visible in other BRICS+ jurisdictions.
+                      Order Reference: <strong>{executedTicket.governmentOrderNumber}</strong> •
+                      Policy Violated: <strong>{executedTicket.policyViolated}</strong>
                     </p>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedTicketId(isExpanded ? null : executedTicket.id)
+                      }
+                      className="mt-2 font-semibold text-rose-700 underline dark:text-rose-300"
+                    >
+                      {isExpanded ? "Hide Ticket Details" : "View Full Ticket & Order Details"}
+                    </button>
+                    {isExpanded && (
+                      <div className="mt-2.5 space-y-1 rounded-xl border border-rose-500/25 bg-[var(--bg-surface)] p-3 text-[11px]">
+                        <div>
+                          <strong>Ticket Number:</strong> {executedTicket.ticketNumber}
+                        </div>
+                        <div>
+                          <strong>Requesting Government:</strong> {executedTicket.requestingCountry} (Order{" "}
+                          {executedTicket.governmentOrderNumber})
+                        </div>
+                        <div>
+                          <strong>Policy Violated:</strong> {executedTicket.policyViolated}
+                        </div>
+                        <div>
+                          <strong>Reason & Legal Basis:</strong> {executedTicket.reason}
+                        </div>
+                        <div>
+                          <strong>Executed By:</strong> {executedTicket.reviewedByEntity} •{" "}
+                          {executedTicket.updatedAt}
+                        </div>
+                      </div>
+                    )}
                   </article>
                 );
               }

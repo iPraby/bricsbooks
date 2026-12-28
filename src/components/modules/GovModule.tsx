@@ -41,7 +41,9 @@ export function GovModule() {
     bricsId,
     countryPolicies,
     updateCountryPolicy,
-    togglePostTakedown,
+    takedownTickets,
+    raiseTakedownTicket,
+    reviewTakedownTicket,
     setActiveSection,
     openAiWithPrompt,
     awardXP,
@@ -50,7 +52,10 @@ export function GovModule() {
 
   const [tab, setTab] = useState<"tenders" | "clearances" | "advisories" | "policies">("tenders");
   const [policyCountry, setPolicyCountry] = useState<BricsCountry>(bricsId.country);
-  const [keywordInput, setKeywordInput] = useState("");
+  const [ticketPostId, setTicketPostId] = useState(posts[0]?.id ?? "");
+  const [ticketOrderNo, setTicketOrderNo] = useState("GO-IN-IT-2026-412");
+  const [ticketPolicy, setTicketPolicy] = useState("Unlicensed Commercial Solicitation (Sec 4.2)");
+  const [ticketReason, setTicketReason] = useState("");
 
   // Tenders state
   const [tenders, setTenders] = useState([
@@ -505,84 +510,127 @@ export function GovModule() {
               </div>
             </div>
 
-            {/* Auto-Takedown Keywords & Live Post Moderation */}
+            {/* Raise Sovereign Ticket & BRICS Entity Review Queue */}
             <div className="brics-card space-y-4 rounded-2xl p-5 text-xs">
               <div>
-                <h3 className="text-sm font-bold">Auto-Takedown Post Keywords</h3>
+                <h3 className="text-sm font-bold">
+                  Raise Sovereign Takedown Ticket (No Auto-Takedown)
+                </h3>
                 <p className="text-[var(--text-secondary)]">
-                  Any BricsStream post matching these keywords is automatically hidden in {policyCountry}
+                  Governments raise a formal order ticket; only the independent BRICS Compliance Entity executes takedowns.
                 </p>
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    const kw = keywordInput.trim().toLowerCase();
-                    if (!kw || policy.autoTakedownKeywords.includes(kw)) return;
-                    updateCountryPolicy(policyCountry, {
-                      autoTakedownKeywords: [...policy.autoTakedownKeywords, kw],
+                    raiseTakedownTicket({
+                      postId: ticketPostId || posts[0]?.id || "",
+                      requestingCountry: policyCountry,
+                      governmentOrderNumber: ticketOrderNo,
+                      policyViolated: ticketPolicy,
+                      reason: ticketReason,
                     });
-                    setKeywordInput("");
+                    setTicketReason("");
                   }}
-                  className="mt-2.5 flex gap-2"
+                  className="mt-3 space-y-2.5"
                 >
-                  <input
-                    type="text"
-                    value={keywordInput}
-                    onChange={(e) => setKeywordInput(e.target.value)}
-                    placeholder="Add restricted keyword (e.g. unlicensed)..."
-                    className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                  <select
+                    aria-label="Target BricsStream Post"
+                    value={ticketPostId}
+                    onChange={(e) => setTicketPostId(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                  >
+                    {posts.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.author}: {p.content.slice(0, 48)}...
+                      </option>
+                    ))}
+                  </select>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      required
+                      value={ticketOrderNo}
+                      onChange={(e) => setTicketOrderNo(e.target.value)}
+                      placeholder="Govt Order # (e.g. GO-IN-2026-412)"
+                      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                    />
+                    <input
+                      type="text"
+                      required
+                      value={ticketPolicy}
+                      onChange={(e) => setTicketPolicy(e.target.value)}
+                      placeholder="Policy Violated"
+                      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                    />
+                  </div>
+                  <textarea
+                    rows={2}
+                    required
+                    value={ticketReason}
+                    onChange={(e) => setTicketReason(e.target.value)}
+                    placeholder="Legal order details & why this post violates local policy..."
+                    className="w-full resize-none rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 outline-none"
                   />
-                  <button type="submit" className="mod-btn rounded-xl px-3 py-2 font-semibold">
-                    Add Rule
+                  <button type="submit" className="mod-btn w-full rounded-xl py-2 font-semibold">
+                    Raise Ticket to BRICS Compliance Entity
                   </button>
                 </form>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {policy.autoTakedownKeywords.map((kw) => (
-                    <button
-                      key={kw}
-                      type="button"
-                      onClick={() =>
-                        updateCountryPolicy(policyCountry, {
-                          autoTakedownKeywords: policy.autoTakedownKeywords.filter((k) => k !== kw),
-                        })
-                      }
-                      className="rounded-lg bg-rose-500/15 px-2.5 py-1 font-semibold text-rose-700 dark:text-rose-300"
-                    >
-                      {kw} ✕
-                    </button>
-                  ))}
-                </div>
               </div>
 
               <div className="border-t border-[var(--border-subtle)] pt-3">
-                <h3 className="text-sm font-bold">Live BricsStream Post Moderation ({policyCountry})</h3>
-                <div className="mt-2 space-y-2">
-                  {posts.slice(0, 4).map((p) => {
-                    const takenDown = policy.takenDownPostIds.includes(p.id);
-                    return (
-                      <div
-                        key={p.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate font-bold">{p.author}</div>
-                          <div className="truncate text-[11px] text-[var(--text-secondary)]">
-                            {p.content}
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => togglePostTakedown(policyCountry, p.id)}
-                          className={`shrink-0 rounded-lg px-2.5 py-1 font-semibold ${
-                            takenDown
-                              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                              : "bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                <h3 className="text-sm font-bold">
+                  Trackable Ticket Ledger & BRICS Entity Review ({takedownTickets.length})
+                </h3>
+                <div className="mt-2 max-h-72 space-y-2.5 overflow-y-auto pr-1">
+                  {takedownTickets.map((tkt) => (
+                    <div
+                      key={tkt.id}
+                      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-1">
+                        <span className="font-mono font-bold mod-text">{tkt.ticketNumber}</span>
+                        <span
+                          className={`rounded-lg px-2 py-0.5 text-[10px] font-bold ${
+                            tkt.status === "Executed"
+                              ? "bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                              : tkt.status === "Rejected"
+                              ? "bg-slate-500/15 text-slate-600 dark:text-slate-300"
+                              : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
                           }`}
                         >
-                          {takenDown ? "Restore" : "Take Down"}
-                        </button>
+                          {tkt.status}
+                        </span>
                       </div>
-                    );
-                  })}
+                      <div className="mt-1 font-semibold">
+                        {COUNTRY_FLAGS[tkt.requestingCountry]} Order: {tkt.governmentOrderNumber} •{" "}
+                        {tkt.policyViolated}
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                        {tkt.reason}
+                      </p>
+                      <div className="mt-1 text-[10px] text-[var(--text-secondary)]">
+                        Target: {tkt.postAuthor} (&ldquo;{tkt.postExcerpt}...&rdquo;)
+                      </div>
+                      {tkt.status === "Pending BRICS Review" && (
+                        <div className="mt-2 flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => reviewTakedownTicket(tkt.id, "Executed")}
+                            className="rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-rose-700"
+                          >
+                            Execute Takedown (BRICS Entity)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => reviewTakedownTicket(tkt.id, "Rejected")}
+                            className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 text-[11px] font-semibold"
+                          >
+                            Reject Ticket
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
