@@ -58,6 +58,7 @@ export function GovModule() {
     publishGovTender,
     govClearances,
     updateGovClearance,
+    addGovClearance,
     countryPolicies,
     updateCountryPolicy,
     takedownTickets,
@@ -70,6 +71,9 @@ export function GovModule() {
 
   const [tab, setTab] = useState<"tenders" | "clearances" | "advisories" | "policies">("tenders");
   const [policyCountry, setPolicyCountry] = useState<BricsCountry>(bricsId.country);
+  const [clrType, setClrType] = useState("Medical e-Visa");
+  const [clrApplicant, setClrApplicant] = useState("");
+  const [clrDetail, setClrDetail] = useState("");
   const [ticketPostId, setTicketPostId] = useState(posts[0]?.id ?? "");
   const [ticketOrderNo, setTicketOrderNo] = useState("GO-IN-IT-2026-412");
   const [ticketPolicy, setTicketPolicy] = useState("Unlicensed Commercial Solicitation (Sec 4.2)");
@@ -289,6 +293,54 @@ export function GovModule() {
       {/* TAB 2: VISA, CUSTOMS & COMPLIANCE APPROVALS */}
       {tab === "clearances" && (
         <div className="space-y-3">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              addGovClearance({ type: clrType, applicant: clrApplicant, detail: clrDetail });
+              setClrApplicant("");
+              setClrDetail("");
+            }}
+            className="brics-card flex flex-wrap items-end gap-2.5 rounded-2xl p-4 text-xs"
+          >
+            <div>
+              <label className="mb-1 block font-semibold">Clearance Type</label>
+              <select
+                value={clrType}
+                onChange={(e) => setClrType(e.target.value)}
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+              >
+                <option>Medical e-Visa</option>
+                <option>B2B Customs Pre-Clearance</option>
+                <option>University Credit Equivalence</option>
+                <option>Business Investor Visa</option>
+              </select>
+            </div>
+            <div className="min-w-[180px] flex-1">
+              <label className="mb-1 block font-semibold">Applicant / Corridor</label>
+              <input
+                type="text"
+                required
+                value={clrApplicant}
+                onChange={(e) => setClrApplicant(e.target.value)}
+                placeholder="e.g. Nadia Hassan (Egypt → UAE)"
+                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+              />
+            </div>
+            <div className="min-w-[180px] flex-1">
+              <label className="mb-1 block font-semibold">Compliance Detail</label>
+              <input
+                type="text"
+                value={clrDetail}
+                onChange={(e) => setClrDetail(e.target.value)}
+                placeholder="e.g. Local-currency escrow verified"
+                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+              />
+            </div>
+            <button type="submit" className="mod-btn rounded-xl px-4 py-2 font-semibold">
+              + Log Clearance
+            </button>
+          </form>
+
           {govClearances.map((clr) => (
             <div
               key={clr.id}

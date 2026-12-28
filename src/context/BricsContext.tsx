@@ -115,6 +115,7 @@ interface BricsContextValue extends BricsState {
   greetStory: (id: string, name: string, topic: string) => void;
   voteCulturePoll: (option: string) => void;
   openChatWithCitizen: (name: string, country: BricsCountry, role: string) => void;
+  markChatRead: (threadId: string) => void;
   sendChatMessage: (threadId: string, text: string) => void;
   addToCart: (productId: string) => void;
   updateCartQty: (productId: string, delta: number) => void;
@@ -172,6 +173,7 @@ interface BricsContextValue extends BricsState {
   publishGovTender: (title: string, agency: string, budgetLocal: number) => void;
   submitTenderBid: (tenderId: string) => void;
   updateGovClearance: (id: string, status: "Approved" | "Flagged") => void;
+  addGovClearance: (input: { type: string; applicant: string; detail: string }) => void;
   raiseTakedownTicket: (input: {
     postId: string;
     requestingCountry: BricsCountry;
@@ -716,6 +718,24 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
+  const addGovClearance = (input: { type: string; applicant: string; detail: string }) => {
+    if (!input.applicant.trim()) return;
+    const newClr: GovClearance = {
+      id: `clr-${Date.now()}`,
+      type: input.type,
+      applicant: input.applicant.trim(),
+      ref: `BRICS-CLR-${Math.floor(1000 + Math.random() * 9000)}`,
+      detail: input.detail.trim() || "Submitted via BricsGov Sovereign Desk",
+      aiRisk: "Low Risk (95% Match)",
+      status: "Pending",
+    };
+    setState((prev) => ({
+      ...prev,
+      govClearances: [newClr, ...prev.govClearances],
+    }));
+    showToast(`Logged new ${input.type} (${newClr.ref})`);
+  };
+
   const toggleWeddingTask = (taskId: string) => {
     setState((prev) => ({
       ...prev,
@@ -880,8 +900,19 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const markChatRead = (threadId: string) => {
+    setState((prev) => ({
+      ...prev,
+      chats: prev.chats.map((c) =>
+        c.id === threadId && c.unread > 0 ? { ...c, unread: 0 } : c
+      ),
+    }));
+  };
+
   const sendChatMessage = (threadId: string, text: string) => {
     if (!text.trim()) return;
+    const cleanText = text.trim();
+    const thread = state.chats.find((c) => c.id === threadId);
     setState((prev) => ({
       ...prev,
       chats: prev.chats.map((c) =>
@@ -894,7 +925,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
                 {
                   id: `m-${Date.now()}`,
                   sender: "me",
-                  text: text.trim(),
+                  text: cleanText,
                   time: "Now",
                 },
               ],
@@ -902,9 +933,58 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
           : c
       ),
     }));
+    if (thread) {
+      setTimeout(() => {
+        const replyMap: Record<string, { text: string; translated: string }> = {
+          China: {
+            text: "收到！我们可以直接用本币通过BricsPay托管结算。",
+            translated: "Received! We can settle directly in local currency via BricsPay Escrow.",
+          },
+          Brazil: {
+            text: "Perfeito! Vamos avançar com os termos locais no BricsTrade.",
+            translated: "Perfect! Let's proceed with local-currency terms on BricsTrade.",
+          },
+          UAE: {
+            text: "تم الاستلام! جاهزون للتسوية الفورية بالعملة المحلية.",
+            translated: "Received! Ready for instant local-currency settlement.",
+          },
+        };
+        const reply = replyMap[thread.country] ?? {
+          text: `Thanks ${state.bricsId.fullName}! Confirmed on BricsChat — ready to collaborate across BRICS+.`,
+          translated: `AI Synced (${thread.country} ↔ ${state.bricsId.country})`,
+        };
+        setState((prev) => ({
+          ...prev,
+          chats: prev.chats.map((c) =>
+            c.id === threadId
+              ? {
+                  ...c,
+                  messages: [
+                    ...c.messages,
+                    {
+                      id: `m-rep-${Date.now()}`,
+                      sender: "them",
+                      text: reply.text,
+                      translatedText: reply.translated,
+                      time: "Just now",
+                    },
+                  ],
+                }
+              : c
+          ),
+        }));
+      }, 650);
+    }
   };
 
   const addToCart = (productId: string) => {
+    const prod = RETAIL_PRODUCTS.find((p) => p.id === productId);
+    const blockedCats =
+      state.countryPolicies[state.bricsId.country]?.blockedProductCategories ?? [];
+    if (prod && blockedCats.includes(prod.category)) {
+      showToast(`"${prod.category}" is restricted in ${state.bricsId.country}.`);
+      return;
+    }
     setState((prev) => {
       const existing = prev.cart.find((i) => i.productId === productId);
       const cart = existing
@@ -1618,6 +1698,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
         greetStory,
         voteCulturePoll,
         openChatWithCitizen,
+        markChatRead,
         sendChatMessage,
         addToCart,
         updateCartQty,
@@ -1641,6 +1722,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
         publishGovTender,
         submitTenderBid,
         updateGovClearance,
+        addGovClearance,
         raiseTakedownTicket,
         reviewTakedownTicket,
         fileTakedownAppeal,

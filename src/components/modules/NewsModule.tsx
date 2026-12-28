@@ -13,9 +13,10 @@ import {
 import { useBrics } from "@/context/BricsContext";
 
 export function NewsModule() {
-  const { news, quests, searchQuery, awardXP, openAiWithPrompt, showToast } = useBrics();
+  const { news, quests, searchQuery, awardXP, createPost, openAiWithPrompt, showToast } = useBrics();
   const [catFilter, setCatFilter] = useState("All");
   const [claimInput, setClaimInput] = useState("");
+  const [rsvpEvents, setRsvpEvents] = useState<Record<string, boolean>>({});
   const [customCheckResult, setCustomCheckResult] = useState<{
     claim: string;
     verdict: string;
@@ -213,7 +214,19 @@ export function NewsModule() {
                 </div>
               </div>
 
-              <div className="mt-3 flex justify-end">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    createPost(
+                      `[BricsPulse Fact-Check: ${article.factCheck.verdict}] ${article.title} — ${article.aiNeutralSynthesis}`,
+                      "#CrossBorderTrade"
+                    )
+                  }
+                  className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-semibold hover:mod-border"
+                >
+                  Share to BricsStream (+25 XP)
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -256,7 +269,9 @@ export function NewsModule() {
                   loc: "São Paulo, BR",
                   date: "Feb 04, 2027",
                 },
-              ].map((ev) => (
+              ].map((ev) => {
+                const registered = Boolean(rsvpEvents[ev.title]);
+                return (
                 <div
                   key={ev.title}
                   className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3"
@@ -265,11 +280,30 @@ export function NewsModule() {
                   <div className="mt-1 text-[11px] text-[var(--text-secondary)]">
                     {ev.loc} • {ev.date}
                   </div>
-                  <div className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                    <CheckCircle2 className="h-3 w-3" /> BricsID Fast-Track Eligible
+                  <div className="mt-2 flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                      <CheckCircle2 className="h-3 w-3" /> BricsID Eligible
+                    </span>
+                    <button
+                      type="button"
+                      disabled={registered}
+                      onClick={() => {
+                        setRsvpEvents((prev) => ({ ...prev, [ev.title]: true }));
+                        awardXP(30);
+                        showToast(`RSVP confirmed for "${ev.title}" (+30 XP)`);
+                      }}
+                      className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
+                        registered
+                          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                          : "mod-btn"
+                      }`}
+                    >
+                      {registered ? "Registered ✓" : "RSVP (+30 XP)"}
+                    </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>

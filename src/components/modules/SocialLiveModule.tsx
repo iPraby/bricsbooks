@@ -150,6 +150,9 @@ export function SocialLiveModule() {
     liveRooms,
     chats,
     sendChatMessage,
+    markChatRead,
+    sendP2P,
+    awardXP,
     currency,
     searchQuery,
     addToCart,
@@ -173,6 +176,26 @@ export function SocialLiveModule() {
   const [hostRoomOpen, setHostRoomOpen] = useState(false);
   const [hostRoomTitle, setHostRoomTitle] = useState("");
   const [hostRoomCat, setHostRoomCat] = useState<"Trade & B2B" | "Investor Pitch" | "Tech & AI" | "Live Cohort">("Trade & B2B");
+  const [followedCreators, setFollowedCreators] = useState<Record<string, boolean>>({});
+  const [creatorStudioOpen, setCreatorStudioOpen] = useState(false);
+  const [creatorTitle, setCreatorTitle] = useState("");
+  const [creatorNewFmt, setCreatorNewFmt] = useState<"Short Reel" | "Video" | "Micro-Thread">("Short Reel");
+  const [customCreators, setCustomCreators] = useState<
+    {
+      id: string;
+      name: string;
+      handle: string;
+      country: BricsCountry;
+      format: "Short Reel" | "Video" | "Micro-Thread";
+      followers: string;
+      aiAuthScore: number;
+      title: string;
+      duration: string;
+      dubs: string;
+      tipBase: number;
+      affiliateProdId: string;
+    }[]
+  >([]);
   const [creatorFormat, setCreatorFormat] = useState<"All" | "Short Reel" | "Video" | "Micro-Thread">("All");
   const [channelFilter, setChannelFilter] = useState<string>("All");
   const [newPostText, setNewPostText] = useState("");
@@ -1274,7 +1297,11 @@ export function SocialLiveModule() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setScreenSharing(!screenSharing)}
+                  onClick={() => {
+                    const next = !screenSharing;
+                    setScreenSharing(next);
+                    showToast(next ? "Screen sharing started" : "Screen sharing stopped");
+                  }}
                   className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold ${
                     screenSharing ? "mod-bar" : "bg-slate-800 hover:bg-slate-700"
                   }`}
@@ -1294,7 +1321,11 @@ export function SocialLiveModule() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setRecording(!recording)}
+                  onClick={() => {
+                    const next = !recording;
+                    setRecording(next);
+                    showToast(next ? "AI Transcript & Recording started" : "Recording saved to BricsStream");
+                  }}
                   className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold ${
                     recording ? "bg-rose-600" : "bg-slate-800 hover:bg-slate-700"
                   }`}
@@ -1396,7 +1427,10 @@ export function SocialLiveModule() {
               <button
                 key={c.id}
                 type="button"
-                onClick={() => setActiveChatId(c.id)}
+                onClick={() => {
+                  setActiveChatId(c.id);
+                  markChatRead(c.id);
+                }}
                 className={`flex w-full items-center justify-between rounded-xl p-3 text-left transition ${
                   c.id === activeChat.id
                     ? "mod-btn"
@@ -1425,7 +1459,7 @@ export function SocialLiveModule() {
           </div>
 
           <div className="flex h-[460px] flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 lg:col-span-2">
-            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
               <div>
                 <div className="flex items-center gap-1.5 text-sm font-bold">
                   <span>
@@ -1435,18 +1469,30 @@ export function SocialLiveModule() {
                 </div>
                 <div className="text-xs text-[var(--text-secondary)]">{activeChat.contactRole}</div>
               </div>
-              <button
-                type="button"
-                onClick={() =>
-                  setChatInput(
-                    "Confirmed! Please share the BricsPay Escrow invoice with CIF Mumbai terms."
-                  )
-                }
-                className="inline-flex items-center gap-1 rounded-xl border mod-border mod-soft px-2.5 py-1.5 text-xs font-semibold mod-text"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>AI Smart Reply</span>
-              </button>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const quickAmt = currency === "INR" ? 1000 : currency === "RUB" ? 1000 : 50;
+                    sendP2P(activeChat.contactName, quickAmt, currency);
+                  }}
+                  className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
+                >
+                  Quick Pay ({currency})
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setChatInput(
+                      "Confirmed! Please share the BricsPay Escrow invoice with CIF Mumbai terms."
+                    )
+                  }
+                  className="inline-flex items-center gap-1 rounded-xl border mod-border mod-soft px-2.5 py-1.5 text-xs font-semibold mod-text"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>AI Smart Reply</span>
+                </button>
+              </div>
             </div>
 
             <div className="flex-1 space-y-3 overflow-y-auto py-4">
@@ -1503,6 +1549,7 @@ export function SocialLiveModule() {
       {/* TAB 4: BRICSCREATORS (INFLUENCERS: REELS, VIDEOS, THREADS) */}
       {tab === "creators" && (() => {
         const creators = [
+          ...customCreators,
           {
             id: "cr-1",
             name: "Ananya Verma",
@@ -1558,26 +1605,97 @@ export function SocialLiveModule() {
                   Influencer hub with AI 6-language dubbing, shoppable affiliate tags & instant local-currency fan tips
                 </p>
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {(["All", "Short Reel", "Video", "Micro-Thread"] as const).map((fmt) => (
-                  <button
-                    key={fmt}
-                    type="button"
-                    onClick={() => setCreatorFormat(fmt)}
-                    className={`rounded-full px-3 py-1 text-xs font-medium ${
-                      creatorFormat === fmt
-                        ? "mod-btn"
-                        : "border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
-                    }`}
-                  >
-                    {fmt}
-                  </button>
-                ))}
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCreatorStudioOpen((o) => !o)}
+                  className="mod-btn rounded-xl px-3 py-1.5 text-xs font-semibold"
+                >
+                  {creatorStudioOpen ? "Close Studio" : "+ Post Reel / Thread"}
+                </button>
+                <div className="flex flex-wrap gap-1.5">
+                  {(["All", "Short Reel", "Video", "Micro-Thread"] as const).map((fmt) => (
+                    <button
+                      key={fmt}
+                      type="button"
+                      onClick={() => setCreatorFormat(fmt)}
+                      className={`rounded-full px-3 py-1 text-xs font-medium ${
+                        creatorFormat === fmt
+                          ? "mod-btn"
+                          : "border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
+                      }`}
+                    >
+                      {fmt}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
+            {creatorStudioOpen && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!creatorTitle.trim()) return;
+                  setCustomCreators((prev) => [
+                    {
+                      id: `cr-u-${Date.now()}`,
+                      name: bricsId.fullName,
+                      handle: `@${bricsId.fullName.toLowerCase().replace(/\s+/g, "_")}`,
+                      country: bricsId.country,
+                      format: creatorNewFmt,
+                      followers: "1.2K",
+                      aiAuthScore: bricsId.kycStatus === "Verified" ? 95 : 82,
+                      title: creatorTitle.trim(),
+                      duration: creatorNewFmt === "Short Reel" ? "0:45" : creatorNewFmt === "Video" ? "8:15" : "2 min read",
+                      dubs: "AI Auto-Dubbed: 6 BRICS+ Languages",
+                      tipBase: 2,
+                      affiliateProdId: "b2c-1",
+                    },
+                    ...prev,
+                  ]);
+                  awardXP(40);
+                  showToast(`Published ${creatorNewFmt} to BricsCreators (+40 XP)!`);
+                  setCreatorTitle("");
+                  setCreatorStudioOpen(false);
+                }}
+                className="brics-card flex flex-wrap items-end gap-3 rounded-2xl p-4 text-xs"
+              >
+                <div className="min-w-[200px] flex-1">
+                  <label className="mb-1 block font-semibold">Reel / Video / Thread Headline</label>
+                  <input
+                    type="text"
+                    required
+                    value={creatorTitle}
+                    onChange={(e) => setCreatorTitle(e.target.value)}
+                    placeholder="e.g. 60-Sec Tour of Pune EV Battery Lab & Local Trade!"
+                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold">Format</label>
+                  <select
+                    value={creatorNewFmt}
+                    onChange={(e) =>
+                      setCreatorNewFmt(e.target.value as "Short Reel" | "Video" | "Micro-Thread")
+                    }
+                    className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                  >
+                    <option value="Short Reel">Short Reel</option>
+                    <option value="Video">Video</option>
+                    <option value="Micro-Thread">Micro-Thread</option>
+                  </select>
+                </div>
+                <button type="submit" className="mod-btn rounded-xl px-4 py-2 font-semibold">
+                  Publish (+40 XP)
+                </button>
+              </form>
+            )}
+
             <div className="grid gap-4 lg:grid-cols-3">
-              {creators.map((cr) => (
+              {creators.map((cr) => {
+                const isFollowing = Boolean(followedCreators[cr.id]);
+                return (
                 <div key={cr.id} className="brics-card flex flex-col justify-between rounded-2xl p-4">
                   <div>
                     <div className="flex items-center justify-between text-xs">
@@ -1601,7 +1719,23 @@ export function SocialLiveModule() {
                         </span>{" "}
                         <span className="text-[var(--text-secondary)]">{cr.handle}</span>
                       </div>
-                      <span className="font-semibold">{cr.followers} fans</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFollowedCreators((prev) => ({ ...prev, [cr.id]: !isFollowing }));
+                          if (!isFollowing) awardXP(10);
+                          showToast(
+                            isFollowing
+                              ? `Unfollowed ${cr.name}`
+                              : `Following ${cr.name} (+10 XP)`
+                          );
+                        }}
+                        className={`rounded-lg px-2 py-0.5 text-[11px] font-semibold ${
+                          isFollowing ? "mod-soft" : "border border-[var(--border-subtle)]"
+                        }`}
+                      >
+                        {isFollowing ? "Following ✓" : `+ Follow (${cr.followers})`}
+                      </button>
                     </div>
 
                     <div className="mod-text mt-1.5 text-[11px] font-medium">{cr.dubs}</div>
@@ -1626,7 +1760,8 @@ export function SocialLiveModule() {
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         );

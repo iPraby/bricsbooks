@@ -36,6 +36,8 @@ export function CoursesModule() {
     enrollCourseWithWallet,
     toggleLessonComplete,
     publishCourse,
+    createPost,
+    awardXP,
     openAiWithPrompt,
     navigateTo,
     deepLink,
@@ -348,7 +350,7 @@ export function CoursesModule() {
                   </div>
 
                   {progressPct === 100 && !isSchoolBlocked && (
-                    <div className="mt-4 flex items-center justify-between rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs">
                       <div className="flex items-center gap-2.5">
                         <Award className="h-6 w-6 text-amber-500" />
                         <div>
@@ -360,9 +362,24 @@ export function CoursesModule() {
                           </div>
                         </div>
                       </div>
-                      <span className="rounded-lg bg-amber-500 px-3 py-1 font-bold text-white">
-                        VERIFIED
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            createPost(
+                              `Earned my BricsID-Verified ${activeCourse.credentialType} in "${activeCourse.title}" from BricsLearn Open University! 🎓`,
+                              "#CulturalExchange"
+                            );
+                            awardXP(25);
+                          }}
+                          className="mod-btn rounded-lg px-3 py-1 font-bold"
+                        >
+                          Share to BricsStream (+25 XP)
+                        </button>
+                        <span className="rounded-lg bg-amber-500 px-3 py-1 font-bold text-white">
+                          VERIFIED
+                        </span>
+                      </div>
                     </div>
                   )}
                 </div>
