@@ -145,6 +145,7 @@ export function SocialLiveModule() {
     openAiWithPrompt,
     setActiveSection,
     bricsId,
+    countryPolicies,
     showToast,
   } = useBrics();
 
@@ -612,6 +613,27 @@ export function SocialLiveModule() {
 
             {/* Posts */}
             {filteredPosts.map((post) => {
+              const activePolicy = countryPolicies[bricsId.country];
+              const isTakenDown =
+                activePolicy?.takenDownPostIds.includes(post.id) ||
+                activePolicy?.autoTakedownKeywords.some((kw) =>
+                  post.content.toLowerCase().includes(kw.toLowerCase())
+                );
+              if (isTakenDown) {
+                return (
+                  <article
+                    key={post.id}
+                    className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs"
+                  >
+                    <div className="font-bold text-rose-700 dark:text-rose-300">
+                      Post Restricted in {COUNTRY_FLAGS[bricsId.country]} {bricsId.country}
+                    </div>
+                    <p className="mt-1 text-[var(--text-secondary)]">
+                      Removed under {bricsId.country} Sovereign Content Policy ({activePolicy.filteringLevel} mode). Visible in other BRICS+ jurisdictions.
+                    </p>
+                  </article>
+                );
+              }
               const attachedProd = post.attachedProductId
                 ? RETAIL_PRODUCTS.find((p) => p.id === post.attachedProductId)
                 : null;

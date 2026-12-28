@@ -14,13 +14,43 @@ import {
 } from "lucide-react";
 import { useBrics } from "@/context/BricsContext";
 import { COUNTRY_FLAGS, formatMoney } from "@/data/mockData";
-import { BricsCountry } from "@/types/brics";
+import { BricsCountry, UniversitySchool } from "@/types/brics";
+
+const PRODUCT_CATEGORIES = [
+  "Clean Energy",
+  "Electronics",
+  "Food & Gourmet",
+  "Apparel",
+  "Health & Wellness",
+  "Chemicals & Pharma",
+];
+
+const UNIVERSITY_SCHOOLS: UniversitySchool[] = [
+  "Trade & FinTech",
+  "Sovereign AI",
+  "AgriTech & Climate",
+  "Languages & Culture",
+  "Vocational & Crafts",
+];
 
 export function GovModule() {
-  const { currency, createPost, setActiveSection, openAiWithPrompt, awardXP, showToast } =
-    useBrics();
+  const {
+    currency,
+    createPost,
+    posts,
+    bricsId,
+    countryPolicies,
+    updateCountryPolicy,
+    togglePostTakedown,
+    setActiveSection,
+    openAiWithPrompt,
+    awardXP,
+    showToast,
+  } = useBrics();
 
-  const [tab, setTab] = useState<"tenders" | "clearances" | "advisories">("tenders");
+  const [tab, setTab] = useState<"tenders" | "clearances" | "advisories" | "policies">("tenders");
+  const [policyCountry, setPolicyCountry] = useState<BricsCountry>(bricsId.country);
+  const [keywordInput, setKeywordInput] = useState("");
 
   // Tenders state
   const [tenders, setTenders] = useState([
@@ -92,16 +122,17 @@ export function GovModule() {
       <div className="brics-card flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-indigo-500/15 via-blue-500/10 to-amber-500/10 p-5">
         <div>
           <h1 className="text-lg font-bold tracking-tight">
-            BricsGov — Sovereign Entity, Customs & Public Services Portal
+            BricsGov — Sovereign Entity, Customs & Content Governance
           </h1>
           <p className="text-xs text-[var(--text-secondary)]">
-            Publish G2B tenders, fast-track Medical/Business e-Visas & customs, and host citizen townhalls
+            Publish G2B tenders, approve e-Visas & customs, and set country-level product, education & post filters
           </p>
         </div>
-        <div className="grid w-full grid-cols-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-[11px] font-semibold sm:flex sm:w-auto sm:text-xs">
+        <div className="grid w-full grid-cols-2 gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-[11px] font-semibold sm:flex sm:w-auto sm:text-xs">
           {[
             { id: "tenders" as const, label: "G2B Tenders", icon: Landmark },
             { id: "clearances" as const, label: "Visa & Customs", icon: Stamp },
+            { id: "policies" as const, label: "Policy & Filters", icon: ShieldCheck },
             { id: "advisories" as const, label: "Townhalls", icon: Megaphone },
           ].map((t) => {
             const Icon = t.icon;
@@ -354,6 +385,210 @@ export function GovModule() {
           </div>
         </div>
       )}
+
+      {/* TAB 4: COUNTRY CONTENT POLICY & FILTERS */}
+      {tab === "policies" && (() => {
+        const policy = countryPolicies[policyCountry] ?? {
+          country: policyCountry,
+          filteringLevel: "Moderate" as const,
+          blockedProductCategories: [],
+          blockedCourseSchools: [],
+          autoTakedownKeywords: [],
+          takenDownPostIds: [],
+        };
+
+        return (
+          <div className="grid gap-5 lg:grid-cols-2">
+            {/* Country & Filtering Controls */}
+            <div className="brics-card space-y-4 rounded-2xl p-5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-bold">Sovereign Content & Trade Policy</h2>
+                  <p className="text-[var(--text-secondary)]">
+                    Applies only inside {COUNTRY_FLAGS[policyCountry]} {policyCountry} jurisdiction
+                  </p>
+                </div>
+                <select
+                  aria-label="Select Country Jurisdiction"
+                  value={policyCountry}
+                  onChange={(e) => setPolicyCountry(e.target.value as BricsCountry)}
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 font-semibold outline-none"
+                >
+                  {(["India", "China", "UAE", "Russia", "Brazil", "South Africa"] as BricsCountry[]).map(
+                    (c) => (
+                      <option key={c} value={c}>
+                        {COUNTRY_FLAGS[c]} {c}
+                      </option>
+                    )
+                  )}
+                </select>
+              </div>
+
+              <div>
+                <div className="mb-1.5 font-semibold">Filtering Strictness Level</div>
+                <div className="grid grid-cols-3 gap-2">
+                  {(["Light", "Moderate", "Strict"] as const).map((lvl) => (
+                    <button
+                      key={lvl}
+                      type="button"
+                      onClick={() => updateCountryPolicy(policyCountry, { filteringLevel: lvl })}
+                      className={`rounded-xl border py-2 font-semibold ${
+                        policy.filteringLevel === lvl
+                          ? "mod-border mod-soft"
+                          : "border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
+                      }`}
+                    >
+                      {lvl}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-1.5 font-semibold">
+                  Restrict Product Categories (BricsMart / BricsTrade)
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {PRODUCT_CATEGORIES.map((cat) => {
+                    const blocked = policy.blockedProductCategories.includes(cat);
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => {
+                          const next = blocked
+                            ? policy.blockedProductCategories.filter((c) => c !== cat)
+                            : [...policy.blockedProductCategories, cat];
+                          updateCountryPolicy(policyCountry, { blockedProductCategories: next });
+                        }}
+                        className={`rounded-xl border px-2.5 py-1.5 font-medium ${
+                          blocked
+                            ? "border-rose-500/50 bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                            : "border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
+                        }`}
+                      >
+                        {blocked ? `Blocked: ${cat}` : cat}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-1.5 font-semibold">
+                  Restrict Education Faculties (BricsLearn)
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {UNIVERSITY_SCHOOLS.map((sch) => {
+                    const blocked = policy.blockedCourseSchools.includes(sch);
+                    return (
+                      <button
+                        key={sch}
+                        type="button"
+                        onClick={() => {
+                          const next = blocked
+                            ? policy.blockedCourseSchools.filter((s) => s !== sch)
+                            : [...policy.blockedCourseSchools, sch];
+                          updateCountryPolicy(policyCountry, { blockedCourseSchools: next });
+                        }}
+                        className={`rounded-xl border px-2.5 py-1.5 font-medium ${
+                          blocked
+                            ? "border-rose-500/50 bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                            : "border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
+                        }`}
+                      >
+                        {blocked ? `Restricted: ${sch}` : sch}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Auto-Takedown Keywords & Live Post Moderation */}
+            <div className="brics-card space-y-4 rounded-2xl p-5 text-xs">
+              <div>
+                <h3 className="text-sm font-bold">Auto-Takedown Post Keywords</h3>
+                <p className="text-[var(--text-secondary)]">
+                  Any BricsStream post matching these keywords is automatically hidden in {policyCountry}
+                </p>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const kw = keywordInput.trim().toLowerCase();
+                    if (!kw || policy.autoTakedownKeywords.includes(kw)) return;
+                    updateCountryPolicy(policyCountry, {
+                      autoTakedownKeywords: [...policy.autoTakedownKeywords, kw],
+                    });
+                    setKeywordInput("");
+                  }}
+                  className="mt-2.5 flex gap-2"
+                >
+                  <input
+                    type="text"
+                    value={keywordInput}
+                    onChange={(e) => setKeywordInput(e.target.value)}
+                    placeholder="Add restricted keyword (e.g. unlicensed)..."
+                    className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                  />
+                  <button type="submit" className="mod-btn rounded-xl px-3 py-2 font-semibold">
+                    Add Rule
+                  </button>
+                </form>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {policy.autoTakedownKeywords.map((kw) => (
+                    <button
+                      key={kw}
+                      type="button"
+                      onClick={() =>
+                        updateCountryPolicy(policyCountry, {
+                          autoTakedownKeywords: policy.autoTakedownKeywords.filter((k) => k !== kw),
+                        })
+                      }
+                      className="rounded-lg bg-rose-500/15 px-2.5 py-1 font-semibold text-rose-700 dark:text-rose-300"
+                    >
+                      {kw} ✕
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="border-t border-[var(--border-subtle)] pt-3">
+                <h3 className="text-sm font-bold">Live BricsStream Post Moderation ({policyCountry})</h3>
+                <div className="mt-2 space-y-2">
+                  {posts.slice(0, 4).map((p) => {
+                    const takenDown = policy.takenDownPostIds.includes(p.id);
+                    return (
+                      <div
+                        key={p.id}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate font-bold">{p.author}</div>
+                          <div className="truncate text-[11px] text-[var(--text-secondary)]">
+                            {p.content}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => togglePostTakedown(policyCountry, p.id)}
+                          className={`shrink-0 rounded-lg px-2.5 py-1 font-semibold ${
+                            takenDown
+                              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                              : "bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                          }`}
+                        >
+                          {takenDown ? "Restore" : "Take Down"}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

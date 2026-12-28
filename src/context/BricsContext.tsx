@@ -15,9 +15,11 @@ import {
   PrimarySection,
   RFQItem,
   SocialPost,
+  UniversitySchool,
   UserRole,
   WalletTransaction,
   WholesaleListing,
+  CountryPolicy,
 } from "@/types/brics";
 import {
   FX_RATES,
@@ -60,6 +62,7 @@ interface BricsState {
   courses: Course[];
   deals: InvestorDeal[];
   quests: GamificationQuest[];
+  countryPolicies: Record<string, CountryPolicy>;
   toastMessage: string | null;
 }
 
@@ -110,12 +113,41 @@ interface BricsContextValue extends BricsState {
   }) => void;
   expressInvestorInterest: (dealId: string, ticketUSD: number) => void;
   bookLifeServiceWithWallet: (title: string, costBase: number, xpReward?: number) => boolean;
+  updateCountryPolicy: (country: BricsCountry, patch: Partial<CountryPolicy>) => void;
+  togglePostTakedown: (country: BricsCountry, postId: string) => void;
   advanceKycStep: () => void;
   addFundsToWallet: (amount: number, currency: CurrencyCode) => void;
   swapCurrency: (from: CurrencyCode, to: CurrencyCode, amountFrom: number) => void;
   sendP2P: (recipientId: string, amount: number, currency: CurrencyCode) => void;
   resetDemo: () => void;
 }
+
+const DEFAULT_COUNTRY_POLICIES: Record<string, CountryPolicy> = {
+  India: {
+    country: "India",
+    filteringLevel: "Moderate",
+    blockedProductCategories: [],
+    blockedCourseSchools: [],
+    autoTakedownKeywords: ["unlicensed drone", "illegal crypto"],
+    takenDownPostIds: [],
+  },
+  China: {
+    country: "China",
+    filteringLevel: "Strict",
+    blockedProductCategories: ["Chemicals & Pharma"],
+    blockedCourseSchools: [],
+    autoTakedownKeywords: ["unverified vpn", "illegal crypto"],
+    takenDownPostIds: [],
+  },
+  UAE: {
+    country: "UAE",
+    filteringLevel: "Moderate",
+    blockedProductCategories: [],
+    blockedCourseSchools: [],
+    autoTakedownKeywords: ["unlicensed forex"],
+    takenDownPostIds: [],
+  },
+};
 
 const defaultState: Omit<BricsState, "toastMessage"> = {
   activeSection: "social",
@@ -140,6 +172,7 @@ const defaultState: Omit<BricsState, "toastMessage"> = {
   courses: INITIAL_COURSES,
   deals: INITIAL_DEALS,
   quests: INITIAL_QUESTS,
+  countryPolicies: DEFAULT_COUNTRY_POLICIES,
 };
 
 const BricsContext = createContext<BricsContextValue | null>(null);
@@ -275,12 +308,80 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
       likedByMe: true,
       comments: [],
     };
-    setState((prev) => ({
-      ...prev,
-      posts: [newPost, ...prev.posts],
-      xp: prev.xp + 25,
-    }));
-    showToast("Published to BRICS+ Social Feed (+25 XP)");
+    const activePolicy = state.countryPolicies[state.bricsId.country];
+    const matchedKeyword = activePolicy?.autoTakedownKeywords.find((kw) =>
+      content.toLowerCase().includes(kw.toLowerCase())
+    );
+    setState((prev) => {
+      const nextPolicies = matchedKeyword
+        ? {
+            ...prev.countryPolicies,
+            [prev.bricsId.country]: {
+              ...activePolicy,
+              takenDownPostIds: [...activePolicy.takenDownPostIds, newPost.id],
+            },
+          }
+        : prev.countryPolicies;
+      return {
+        ...prev,
+        posts: [newPost, ...prev.posts],
+        countryPolicies: nextPolicies,
+        xp: prev.xp + 25,
+      };
+    });
+    if (matchedKeyword) {
+      showToast(
+        `Auto-taken down in ${state.bricsId.country} (matched policy keyword: "${matchedKeyword}")`
+      );
+    } else {
+      showToast("Published to BRICS+ Social Feed (+25 XP)");
+    }
+  };
+
+  const updateCountryPolicy = (country: BricsCountry, patch: Partial<CountryPolicy>) => {
+    setState((prev) => {
+      const current: CountryPolicy = prev.countryPolicies[country] ?? {
+        country,
+        filteringLevel: "Moderate",
+        blockedProductCategories: [],
+        blockedCourseSchools: [],
+        autoTakedownKeywords: [],
+        takenDownPostIds: [],
+      };
+      return {
+        ...prev,
+        countryPolicies: {
+          ...prev.countryPolicies,
+          [country]: { ...current, ...patch },
+        },
+      };
+    });
+    showToast(`Updated ${country} Sovereign Content Policy`);
+  };
+
+  const togglePostTakedown = (country: BricsCountry, postId: string) => {
+    setState((prev) => {
+      const current: CountryPolicy = prev.countryPolicies[country] ?? {
+        country,
+        filteringLevel: "Moderate",
+        blockedProductCategories: [],
+        blockedCourseSchools: [],
+        autoTakedownKeywords: [],
+        takenDownPostIds: [],
+      };
+      const exists = current.takenDownPostIds.includes(postId);
+      const nextIds = exists
+        ? current.takenDownPostIds.filter((id) => id !== postId)
+        : [...current.takenDownPostIds, postId];
+      return {
+        ...prev,
+        countryPolicies: {
+          ...prev.countryPolicies,
+          [country]: { ...current, takenDownPostIds: nextIds },
+        },
+      };
+    });
+    showToast(`Updated post moderation status in ${country}`);
   };
 
   const toggleLikePost = (postId: string) => {
@@ -779,6 +880,8 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
         publishCourse,
         expressInvestorInterest,
         bookLifeServiceWithWallet,
+        updateCountryPolicy,
+        togglePostTakedown,
         advanceKycStep,
         addFundsToWallet,
         swapCurrency,

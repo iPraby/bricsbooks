@@ -39,6 +39,7 @@ export function CoursesModule() {
     openAiWithPrompt,
     setActiveSection,
     bricsId,
+    countryPolicies,
     showToast,
   } = useBrics();
 
@@ -250,7 +251,13 @@ export function CoursesModule() {
                     </div>
 
                     <div className="flex gap-2">
-                      {!activeCourse.enrolled ? (
+                      {countryPolicies[bricsId.country]?.blockedCourseSchools.includes(
+                        activeCourse.school
+                      ) ? (
+                        <span className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-700 dark:text-rose-300">
+                          Restricted in {bricsId.country} by Policy
+                        </span>
+                      ) : !activeCourse.enrolled ? (
                         <button
                           type="button"
                           onClick={() => enrollCourseWithWallet(activeCourse.id)}

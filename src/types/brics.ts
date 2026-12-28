@@ -244,3 +244,12 @@ export interface CartItem {
   productId: string;
   quantity: number;
 }
+
+export interface CountryPolicy {
+  country: BricsCountry;
+  filteringLevel: "Light" | "Moderate" | "Strict";
+  blockedProductCategories: string[];
+  blockedCourseSchools: UniversitySchool[];
+  autoTakedownKeywords: string[];
+  takenDownPostIds: string[];
+}

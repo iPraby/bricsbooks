@@ -41,6 +41,7 @@ export function CommerceModule() {
     submitRFQ,
     openAiWithPrompt,
     bricsId,
+    countryPolicies,
     showToast,
   } = useBrics();
 
@@ -235,14 +236,22 @@ export function CommerceModule() {
                 </div>
 
                 <div className="mt-4 flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => addToCart(prod.id)}
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl mod-bar py-2 text-xs font-semibold text-white hover:bg-teal-700"
-                  >
-                    <ShoppingCart className="h-3.5 w-3.5" />
-                    <span>Add to Cart</span>
-                  </button>
+                  {countryPolicies[bricsId.country]?.blockedProductCategories.includes(
+                    prod.category
+                  ) ? (
+                    <div className="flex-1 rounded-xl border border-rose-500/40 bg-rose-500/10 py-2 text-center text-xs font-bold text-rose-700 dark:text-rose-300">
+                      Restricted in {bricsId.country}
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => addToCart(prod.id)}
+                      className="mod-btn inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold"
+                    >
+                      <ShoppingCart className="h-3.5 w-3.5" />
+                      <span>Add to Cart</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() =>
