@@ -82,10 +82,12 @@
   --mod-text: light-dark(#0e7490, #22d3ee);
 }
 
+html[data-theme="dark"],
 :root:has(> head > meta[name="color-scheme"][content="dark"]) {
   color-scheme: dark;
 }
 
+html[data-theme="light"],
 :root:has(> head > meta[name="color-scheme"][content="light"]) {
   color-scheme: light;
 }

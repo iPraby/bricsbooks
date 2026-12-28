@@ -174,6 +174,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           : "light"
         : next;
     document.documentElement.dataset.theme = resolved;
+    document.documentElement.style.colorScheme = next;
     try {
       if (next === "light dark") {
         localStorage.removeItem("color-scheme");
