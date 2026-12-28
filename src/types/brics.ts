@@ -45,6 +45,18 @@ export interface GovTender {
   bidsCount: number;
   aiFairnessScore: number;
   status: string;
+  biddedByMe?: boolean;
+}
+
+export interface LifeBooking {
+  id: string;
+  category: "BricsCare" | "BricsFlights" | "BricsTrip" | "BricsCelebrations";
+  title: string;
+  refCode: string;
+  amount: number;
+  currency: CurrencyCode;
+  status: "Confirmed" | "Escrow Held";
+  bookedAt: string;
 }
 
 export interface GovClearance {
@@ -311,4 +323,6 @@ export interface TakedownTicket {
   reviewedByEntity: string;
   createdAt: string;
   updatedAt: string;
+  appealNote?: string;
+  appealStatus?: "None" | "Submitted" | "Reinstated";
 }

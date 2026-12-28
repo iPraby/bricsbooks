@@ -121,8 +121,10 @@ export function LifeModule() {
   const {
     currency,
     bookLifeServiceWithWallet,
+    lifeBookings,
     weddingTasks,
     toggleWeddingTask,
+    addWeddingTask,
     openAiWithPrompt,
     setActiveSection,
     navigateTo,
@@ -130,8 +132,9 @@ export function LifeModule() {
     showToast,
   } = useBrics();
 
-  const [tab, setTab] = useState<"care" | "flights" | "trip" | "wedding">("care");
+  const [tab, setTab] = useState<"care" | "flights" | "trip" | "wedding" | "bookings">("care");
   const [specialtyFilter, setSpecialtyFilter] = useState("All");
+  const [newWeddingTask, setNewWeddingTask] = useState("");
 
   // AI Travel Planner state
   const [tripDest, setTripDest] = useState<BricsCountry>("UAE");
@@ -213,6 +216,7 @@ export function LifeModule() {
             { id: "flights" as const, label: "BricsFlights", icon: Plane },
             { id: "trip" as const, label: "Travel AI", icon: Compass },
             { id: "wedding" as const, label: "Weddings", icon: CalendarHeart },
+            { id: "bookings" as const, label: `My Passes (${lifeBookings.length})`, icon: CheckCircle2 },
           ].map((t) => {
             const Icon = t.icon;
             return (
@@ -710,10 +714,24 @@ export function LifeModule() {
               <div className="flex flex-wrap gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => setActiveSection("commerce")}
+                  onClick={() =>
+                    bookLifeServiceWithWallet(
+                      `Wedding Venue Escrow: ${weddingTheme}`,
+                      Math.round(weddingGuests * 65 * 0.1),
+                      90,
+                      "BricsCelebrations"
+                    )
+                  }
                   className="mod-btn flex-1 rounded-xl py-2 font-semibold"
                 >
-                  Shop Attire & Decor on BricsMart
+                  Book 10% Escrow ({formatMoney(Math.round(weddingGuests * 65 * 0.1), currency)})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveSection("commerce")}
+                  className="rounded-xl border border-[var(--border-subtle)] px-3 py-2 font-semibold hover:mod-border"
+                >
+                  Shop BricsMart
                 </button>
                 <button
                   type="button"
@@ -755,7 +773,77 @@ export function LifeModule() {
                 </button>
               ))}
             </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!newWeddingTask.trim()) return;
+                addWeddingTask(newWeddingTask);
+                setNewWeddingTask("");
+              }}
+              className="mt-3 flex gap-2 text-xs"
+            >
+              <input
+                type="text"
+                value={newWeddingTask}
+                onChange={(e) => setNewWeddingTask(e.target.value)}
+                placeholder="Add custom wedding task (e.g. Mehendi & Folk Band)..."
+                className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+              />
+              <button type="submit" className="mod-btn rounded-xl px-3 py-2 font-semibold">
+                Add
+              </button>
+            </form>
           </div>
+        </div>
+      )}
+
+      {/* TAB 5: MY BOOKINGS & DIGITAL PASSES */}
+      {tab === "bookings" && (
+        <div className="brics-card rounded-2xl p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold">My BricsLife Bookings & Digital Passes</h2>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Confirmed surgical escrows, BricsFlights e-tickets, AI trip bundles & celebration deposits
+              </p>
+            </div>
+            <span className="mod-soft rounded-full px-3 py-1 text-xs font-bold">
+              {lifeBookings.length} Active {lifeBookings.length === 1 ? "Pass" : "Passes"}
+            </span>
+          </div>
+
+          {lifeBookings.length === 0 ? (
+            <div className="mt-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 text-center text-xs text-[var(--text-secondary)]">
+              No bookings yet. Book a hospital escrow, flight, trip bundle, or wedding deposit to see your digital pass here!
+            </div>
+          ) : (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {lifeBookings.map((bk) => (
+                <div
+                  key={bk.id}
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 text-xs"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="mod-soft rounded-lg px-2 py-0.5 font-bold">{bk.category}</span>
+                    <span className="rounded-lg bg-emerald-500/15 px-2 py-0.5 font-bold text-emerald-700 dark:text-emerald-300">
+                      {bk.status}
+                    </span>
+                  </div>
+                  <div className="mt-2 text-sm font-bold">{bk.title}</div>
+                  <div className="mt-1 flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
+                    <span className="font-mono font-semibold">Ref: {bk.refCode}</span>
+                    <span className="font-bold text-[var(--text-primary)]">
+                      {bk.amount.toLocaleString()} {bk.currency}
+                    </span>
+                  </div>
+                  <div className="mt-1 text-[10px] text-[var(--text-secondary)]">
+                    Booked {bk.bookedAt} • Verified with BricsID
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

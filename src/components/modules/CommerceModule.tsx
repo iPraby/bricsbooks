@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ShoppingBag,
   Factory,
@@ -11,6 +11,7 @@ import {
   ShoppingCart,
   FileText,
   CheckCircle2,
+  Landmark,
 } from "lucide-react";
 import { useBrics } from "@/context/BricsContext";
 import {
@@ -41,6 +42,8 @@ export function CommerceModule() {
     publishWholesaleListing,
     rfqs,
     submitRFQ,
+    govTenders,
+    submitTenderBid,
     openAiWithPrompt,
     bricsId,
     countryPolicies,
@@ -86,6 +89,18 @@ export function CommerceModule() {
     Math.round(12000 * FX_RATES[currency])
   );
   const [weightKg, setWeightKg] = useState(450);
+
+  const prevCurrencyRef = useRef(currency);
+  useEffect(() => {
+    const prev = prevCurrencyRef.current;
+    if (prev !== currency) {
+      const ratio = FX_RATES[currency] / FX_RATES[prev];
+      setExpPriceLocal((v) => Math.max(1, Math.round(v * ratio)));
+      setRfqTargetPriceLocal((v) => Math.max(1, Math.round(v * ratio)));
+      setCargoValueLocal((v) => Math.max(100, Math.round(v * ratio)));
+      prevCurrencyRef.current = currency;
+    }
+  }, [currency]);
 
   const categories = ["All", "Clean Energy", "Food & Gourmet", "Apparel", "Health & Wellness", "Electronics"];
 
@@ -499,6 +514,47 @@ export function CommerceModule() {
                 </div>
               </div>
             )}
+
+            {/* Open Sovereign G2B Tenders (from BricsGov) */}
+            <div className="brics-card rounded-2xl p-4">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase mod-text">
+                <Landmark className="h-3.5 w-3.5" />
+                <span>Open G2B Sovereign Tenders ({govTenders.length})</span>
+              </div>
+              <div className="mt-2.5 space-y-2.5 text-xs">
+                {govTenders.map((ten) => (
+                  <div
+                    key={ten.id}
+                    className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3"
+                  >
+                    <div className="font-bold leading-snug">{ten.title}</div>
+                    <div className="mt-1 text-[11px] text-[var(--text-secondary)]">
+                      {COUNTRY_FLAGS[ten.country]} {ten.agency} • Budget:{" "}
+                      <strong className="text-[var(--text-primary)]">
+                        {formatMoney(ten.budgetBase, currency)}
+                      </strong>
+                    </div>
+                    <div className="mt-2 flex items-center justify-between">
+                      <span className="text-[11px] text-[var(--text-secondary)]">
+                        {ten.bidsCount} bids • Fair {ten.aiFairnessScore}/100
+                      </span>
+                      <button
+                        type="button"
+                        disabled={ten.biddedByMe}
+                        onClick={() => submitTenderBid(ten.id)}
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
+                          ten.biddedByMe
+                            ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                            : "mod-btn"
+                        }`}
+                      >
+                        {ten.biddedByMe ? "Bid Submitted ✓" : "Submit Bid (+75 XP)"}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       )}

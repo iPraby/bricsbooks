@@ -133,6 +133,7 @@ export function SocialLiveModule() {
   const {
     posts,
     createPost,
+    deletePost,
     echoPost,
     toggleLikePost,
     addComment,
@@ -157,7 +158,9 @@ export function SocialLiveModule() {
     deepLink,
     clearDeepLink,
     bricsId,
+    countryPolicies,
     takedownTickets,
+    fileTakedownAppeal,
     showToast,
   } = useBrics();
 
@@ -165,6 +168,7 @@ export function SocialLiveModule() {
   const [selectedCitizenName, setSelectedCitizenName] = useState<string | null>(null);
   const [spaceTab, setSpaceTab] = useState<"moments" | "roots" | "circle">("moments");
   const [expandedTicketId, setExpandedTicketId] = useState<string | null>(null);
+  const [appealInputs, setAppealInputs] = useState<Record<string, string>>({});
   const [creatorFormat, setCreatorFormat] = useState<"All" | "Short Reel" | "Video" | "Micro-Thread">("All");
   const [channelFilter, setChannelFilter] = useState<string>("All");
   const [newPostText, setNewPostText] = useState("");
@@ -685,7 +689,7 @@ export function SocialLiveModule() {
                       {isExpanded ? "Hide Ticket Details" : "View Full Ticket & Order Details"}
                     </button>
                     {isExpanded && (
-                      <div className="mt-2.5 space-y-1 rounded-xl border border-rose-500/25 bg-[var(--bg-surface)] p-3 text-[11px]">
+                      <div className="mt-2.5 space-y-2 rounded-xl border border-rose-500/25 bg-[var(--bg-surface)] p-3 text-[11px]">
                         <div>
                           <strong>Ticket Number:</strong> {executedTicket.ticketNumber}
                         </div>
@@ -703,6 +707,43 @@ export function SocialLiveModule() {
                           <strong>Executed By:</strong> {executedTicket.reviewedByEntity} •{" "}
                           {executedTicket.updatedAt}
                         </div>
+                        {executedTicket.appealStatus === "Submitted" ? (
+                          <div className="rounded-lg bg-amber-500/15 px-2.5 py-1.5 font-semibold text-amber-700 dark:text-amber-300">
+                            Appeal Submitted: &ldquo;{executedTicket.appealNote}&rdquo;
+                          </div>
+                        ) : (
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              fileTakedownAppeal(
+                                executedTicket.id,
+                                appealInputs[executedTicket.id] ?? ""
+                              );
+                              setAppealInputs((prev) => ({ ...prev, [executedTicket.id]: "" }));
+                            }}
+                            className="flex gap-2 pt-1"
+                          >
+                            <input
+                              type="text"
+                              required
+                              value={appealInputs[executedTicket.id] ?? ""}
+                              onChange={(e) =>
+                                setAppealInputs((prev) => ({
+                                  ...prev,
+                                  [executedTicket.id]: e.target.value,
+                                }))
+                              }
+                              placeholder="Contest order / submit compliance appeal..."
+                              className="flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 outline-none"
+                            />
+                            <button
+                              type="submit"
+                              className="rounded-lg bg-amber-500 px-2.5 py-1 font-bold text-slate-950 hover:bg-amber-400"
+                            >
+                              File Appeal
+                            </button>
+                          </form>
+                        )}
                       </div>
                     )}
                   </article>
@@ -715,6 +756,8 @@ export function SocialLiveModule() {
                 ? INITIAL_COURSES.find((c) => c.id === post.attachedCourseId)
                 : null;
               const showTranslated = translatedPosts[post.id];
+              const isStrictUnverified =
+                countryPolicies[bricsId.country]?.filteringLevel === "Strict" && !post.verified;
 
               return (
                 <article
@@ -731,7 +774,7 @@ export function SocialLiveModule() {
                         {COUNTRY_FLAGS[post.country]}
                       </div>
                       <div>
-                        <div className="flex items-center gap-1.5 text-sm font-bold hover:underline">
+                        <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold hover:underline">
                           <span>{post.author}</span>
                           {post.verified && (
                             <ShieldCheck
@@ -742,6 +785,11 @@ export function SocialLiveModule() {
                           <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
                             {post.role}
                           </span>
+                          {isStrictUnverified && (
+                            <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                              Strict {bricsId.country} Review
+                            </span>
+                          )}
                         </div>
                         <div className="text-xs text-[var(--text-secondary)]">
                           {post.handle} • {post.country} • {post.timestamp} •{" "}
@@ -750,6 +798,15 @@ export function SocialLiveModule() {
                       </div>
                     </button>
                     <div className="flex flex-wrap items-center gap-1.5">
+                      {post.author === bricsId.fullName && (
+                        <button
+                          type="button"
+                          onClick={() => deletePost(post.id)}
+                          className="rounded-lg border border-rose-500/35 px-2 py-1 text-[11px] font-medium text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
+                        >
+                          Delete
+                        </button>
+                      )}
                       {post.aiSummary && (
                         <button
                           type="button"

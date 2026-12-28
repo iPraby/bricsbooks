@@ -15,6 +15,7 @@ import {
   GovTender,
   GovTier,
   InvestorDeal,
+  LifeBooking,
   LiveRoom,
   NewsArticle,
   PrimarySection,
@@ -29,6 +30,7 @@ import {
   GovDepartment,
 } from "@/types/brics";
 import {
+  COUNTRY_CODES,
   CURRENCY_SYMBOLS,
   FX_RATES,
   INITIAL_BRICS_ID,
@@ -75,6 +77,7 @@ interface BricsState {
   takedownTickets: TakedownTicket[];
   govTenders: GovTender[];
   govClearances: GovClearance[];
+  lifeBookings: LifeBooking[];
   weddingTasks: { id: string; label: string; done: boolean }[];
   circleJoined: Record<string, boolean>;
   wavedCitizens: Record<string, boolean>;
@@ -98,7 +101,9 @@ interface BricsContextValue extends BricsState {
   showToast: (msg: string) => void;
   awardXP: (amount: number, questId?: string) => void;
   redeemXpToWallet: () => void;
+  updateBricsIdProfile: (patch: { fullName?: string; country?: BricsCountry }) => void;
   createPost: (content: string, channel: string) => void;
+  deletePost: (postId: string) => void;
   echoPost: (postId: string) => void;
   toggleLikePost: (postId: string) => void;
   addComment: (postId: string, text: string) => void;
@@ -139,12 +144,27 @@ interface BricsContextValue extends BricsState {
     lessons: { title: string; duration: string; aiTakeaway: string }[];
   }) => void;
   expressInvestorInterest: (dealId: string, ticketUSD: number) => void;
-  bookLifeServiceWithWallet: (title: string, costBase: number, xpReward?: number) => boolean;
+  submitStartupPitch: (input: {
+    startupName: string;
+    tagline: string;
+    sector: string;
+    stage: "Seed" | "Series A" | "Series B" | "Infra Bond";
+    askLocal: number;
+    minTicketLocal: number;
+  }) => void;
+  bookLifeServiceWithWallet: (
+    title: string,
+    costBase: number,
+    xpReward?: number,
+    category?: LifeBooking["category"]
+  ) => boolean;
   toggleWeddingTask: (taskId: string) => void;
+  addWeddingTask: (label: string) => void;
   updateCountryPolicy: (country: BricsCountry, patch: Partial<CountryPolicy>) => void;
   setGovDepartment: (dept: GovDepartment) => void;
   setGovTierAndGrade: (tier: GovTier, grade: GovGrade) => void;
   publishGovTender: (title: string, agency: string, budgetLocal: number) => void;
+  submitTenderBid: (tenderId: string) => void;
   updateGovClearance: (id: string, status: "Approved" | "Flagged") => void;
   raiseTakedownTicket: (input: {
     postId: string;
@@ -154,6 +174,8 @@ interface BricsContextValue extends BricsState {
     reason: string;
   }) => void;
   reviewTakedownTicket: (ticketId: string, decision: "Executed" | "Rejected") => void;
+  fileTakedownAppeal: (ticketId: string, appealNote: string) => void;
+  resolveTakedownAppeal: (ticketId: string, decision: "Reinstated" | "Rejected") => void;
   advanceKycStep: () => void;
   addFundsToWallet: (amount: number, currency: CurrencyCode) => void;
   swapCurrency: (from: CurrencyCode, to: CurrencyCode, amountFrom: number) => void;
@@ -290,6 +312,7 @@ const defaultState: Omit<BricsState, "toastMessage"> = {
   takedownTickets: INITIAL_TICKETS,
   govTenders: INITIAL_GOV_TENDERS,
   govClearances: INITIAL_GOV_CLEARANCES,
+  lifeBookings: [],
   weddingTasks: INITIAL_WEDDING_TASKS,
   circleJoined: {},
   wavedCitizens: {},
@@ -627,6 +650,49 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
     showToast("Published Official Tender to BricsTrade (+100 XP)");
   };
 
+  const updateBricsIdProfile = (patch: { fullName?: string; country?: BricsCountry }) => {
+    setState((prev) => {
+      const nextCountry = patch.country ?? prev.bricsId.country;
+      const cc = COUNTRY_CODES[nextCountry] ?? "IN";
+      const nextName =
+        patch.fullName !== undefined && patch.fullName.trim()
+          ? patch.fullName.trim()
+          : prev.bricsId.fullName;
+      return {
+        ...prev,
+        bricsId: {
+          ...prev.bricsId,
+          fullName: nextName,
+          country: nextCountry,
+          idNumber: `BRICS-${cc}-8842-9910-42`,
+          qrHash: `did:brics:${cc.toLowerCase()}:8842991042f9a1c`,
+        },
+      };
+    });
+    showToast("Updated BricsID Sovereign Profile");
+  };
+
+  const deletePost = (postId: string) => {
+    setState((prev) => ({
+      ...prev,
+      posts: prev.posts.filter((p) => p.id !== postId),
+    }));
+    showToast("Post removed from BricsStream");
+  };
+
+  const submitTenderBid = (tenderId: string) => {
+    const tender = state.govTenders.find((t) => t.id === tenderId);
+    if (!tender || tender.biddedByMe) return;
+    setState((prev) => ({
+      ...prev,
+      govTenders: prev.govTenders.map((t) =>
+        t.id === tenderId ? { ...t, biddedByMe: true, bidsCount: t.bidsCount + 1 } : t
+      ),
+      xp: prev.xp + 75,
+    }));
+    showToast(`Submitted BricsID-verified bid for "${tender.title.slice(0, 36)}..." (+75 XP)`);
+  };
+
   const updateGovClearance = (id: string, status: "Approved" | "Flagged") => {
     setState((prev) => ({
       ...prev,
@@ -649,6 +715,18 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
         t.id === taskId ? { ...t, done: !t.done } : t
       ),
     }));
+  };
+
+  const addWeddingTask = (label: string) => {
+    if (!label.trim()) return;
+    setState((prev) => ({
+      ...prev,
+      weddingTasks: [
+        ...prev.weddingTasks,
+        { id: `w-${Date.now()}`, label: label.trim(), done: false },
+      ],
+    }));
+    showToast("Added custom task to Wedding Checklist");
   };
 
   const raiseTakedownTicket = (input: {
@@ -689,6 +767,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
       reviewedByEntity: "BRICS Sovereign Compliance Council",
       createdAt: "Just now",
       updatedAt: "Just now",
+      appealStatus: "None",
     };
     setState((prev) => ({
       ...prev,
@@ -710,6 +789,45 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
       decision === "Executed"
         ? "BRICS Compliance Entity executed takedown order"
         : "BRICS Compliance Entity rejected takedown ticket"
+    );
+  };
+
+  const fileTakedownAppeal = (ticketId: string, appealNote: string) => {
+    if (!appealNote.trim()) return;
+    setState((prev) => ({
+      ...prev,
+      takedownTickets: prev.takedownTickets.map((t) =>
+        t.id === ticketId
+          ? {
+              ...t,
+              appealNote: appealNote.trim(),
+              appealStatus: "Submitted",
+              updatedAt: "Just now",
+            }
+          : t
+      ),
+    }));
+    showToast("Compliance appeal filed with BRICS Sovereign Compliance Council");
+  };
+
+  const resolveTakedownAppeal = (ticketId: string, decision: "Reinstated" | "Rejected") => {
+    setState((prev) => ({
+      ...prev,
+      takedownTickets: prev.takedownTickets.map((t) =>
+        t.id === ticketId
+          ? {
+              ...t,
+              status: decision === "Reinstated" ? "Rejected" : t.status,
+              appealStatus: decision === "Reinstated" ? "Reinstated" : "None",
+              updatedAt: "Just now",
+            }
+          : t
+      ),
+    }));
+    showToast(
+      decision === "Reinstated"
+        ? "Appeal upheld — post reinstated on BricsStream"
+        : "Appeal dismissed by BRICS Compliance Council"
     );
   };
 
@@ -1084,28 +1202,95 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
     showToast(`Soft-committed local-currency ticket to Deal Room (+80 XP)`);
   };
 
+  const submitStartupPitch = (input: {
+    startupName: string;
+    tagline: string;
+    sector: string;
+    stage: "Seed" | "Series A" | "Series B" | "Infra Bond";
+    askLocal: number;
+    minTicketLocal: number;
+  }) => {
+    if (!input.startupName.trim() || !input.tagline.trim()) return;
+    const askUSD = Math.max(10000, Math.round(input.askLocal / FX_RATES[state.currency]));
+    const minTicketUSD = Math.max(
+      1000,
+      Math.round(input.minTicketLocal / FX_RATES[state.currency])
+    );
+    const newDeal: InvestorDeal = {
+      id: `deal-${Date.now()}`,
+      startupName: input.startupName.trim(),
+      tagline: input.tagline.trim(),
+      sector: input.sector,
+      country: state.bricsId.country,
+      founder: state.bricsId.fullName,
+      verified: state.bricsId.kycStatus === "Verified",
+      stage: input.stage,
+      askUSD,
+      committedUSD: 0,
+      minTicketUSD,
+      aiDueDiligenceScore: state.bricsId.kycStatus === "Verified" ? 89 : 79,
+      aiRiskNote: `Founder pitch submitted via BricsID (${state.bricsId.country}) • 100% local-currency deal room.`,
+    };
+    setState((prev) => ({
+      ...prev,
+      deals: [newDeal, ...prev.deals],
+      xp: prev.xp + 120,
+    }));
+    showToast(`Pitch "${newDeal.startupName}" live on BricsVentures! (+120 XP)`);
+  };
+
   const bookLifeServiceWithWallet = (
     title: string,
     costBase: number,
-    xpReward = 50
+    xpReward = 50,
+    category?: LifeBooking["category"]
   ) => {
     const cost = costBase * FX_RATES[state.currency];
     if (state.walletBalances[state.currency] < cost) {
       showToast(`Insufficient ${state.currency} balance in BricsPay Wallet.`);
       return false;
     }
+    const amtRounded = Math.round(cost * 100) / 100;
+    const bookingCategory: LifeBooking["category"] | null =
+      category ??
+      (title.startsWith("Medical")
+        ? "BricsCare"
+        : title.startsWith("Flight")
+        ? "BricsFlights"
+        : title.startsWith("BricsTrip")
+        ? "BricsTrip"
+        : title.startsWith("Wedding")
+        ? "BricsCelebrations"
+        : null);
+    const newBooking: LifeBooking | null = bookingCategory
+      ? {
+          id: `bk-${Date.now()}`,
+          category: bookingCategory,
+          title,
+          refCode: `BRX-${Math.floor(100000 + Math.random() * 900000)}`,
+          amount: amtRounded,
+          currency: state.currency,
+          status:
+            bookingCategory === "BricsCare" || bookingCategory === "BricsCelebrations"
+              ? "Escrow Held"
+              : "Confirmed",
+          bookedAt: "Just now",
+        }
+      : null;
+
     setState((prev) => ({
       ...prev,
       walletBalances: {
         ...prev.walletBalances,
         [prev.currency]: Number((prev.walletBalances[prev.currency] - cost).toFixed(2)),
       },
+      lifeBookings: newBooking ? [newBooking, ...prev.lifeBookings] : prev.lifeBookings,
       transactions: [
         {
           id: `tx-${Date.now()}`,
           type: "Debit",
           title,
-          amount: Math.round(cost * 100) / 100,
+          amount: amtRounded,
           currency: prev.currency,
           timestamp: "Just now",
           status: "Completed",
@@ -1271,7 +1456,9 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
         showToast,
         awardXP,
         redeemXpToWallet,
+        updateBricsIdProfile,
         createPost,
+        deletePost,
         echoPost,
         toggleLikePost,
         addComment,
@@ -1290,15 +1477,20 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
         toggleLessonComplete,
         publishCourse,
         expressInvestorInterest,
+        submitStartupPitch,
         bookLifeServiceWithWallet,
         toggleWeddingTask,
+        addWeddingTask,
         updateCountryPolicy,
         setGovDepartment,
         setGovTierAndGrade,
         publishGovTender,
+        submitTenderBid,
         updateGovClearance,
         raiseTakedownTicket,
         reviewTakedownTicket,
+        fileTakedownAppeal,
+        resolveTakedownAppeal,
         advanceKycStep,
         addFundsToWallet,
         swapCurrency,

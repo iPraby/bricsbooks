@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Landmark,
   FileCheck2,
@@ -63,6 +63,7 @@ export function GovModule() {
     takedownTickets,
     raiseTakedownTicket,
     reviewTakedownTicket,
+    resolveTakedownAppeal,
     navigateTo,
     openAiWithPrompt,
   } = useBrics();
@@ -79,6 +80,16 @@ export function GovModule() {
   const [newTenderBudgetLocal, setNewTenderBudgetLocal] = useState(() =>
     Math.round(2500000 * FX_RATES[currency])
   );
+
+  const prevCurrencyRef = useRef(currency);
+  useEffect(() => {
+    const prev = prevCurrencyRef.current;
+    if (prev !== currency) {
+      const ratio = FX_RATES[currency] / FX_RATES[prev];
+      setNewTenderBudgetLocal((v) => Math.max(10000, Math.round(v * ratio)));
+      prevCurrencyRef.current = currency;
+    }
+  }, [currency]);
 
   // Official Advisory / Townhall state
   const [advisoryText, setAdvisoryText] = useState("");
@@ -534,11 +545,20 @@ export function GovModule() {
                     onChange={(e) => setTicketPostId(e.target.value)}
                     className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
                   >
-                    {posts.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.author}: {p.content.slice(0, 48)}...
-                      </option>
-                    ))}
+                    {posts.map((p) => {
+                      const existing = takedownTickets.find(
+                        (t) =>
+                          t.postId === p.id &&
+                          t.requestingCountry === policyCountry &&
+                          t.status !== "Rejected"
+                      );
+                      return (
+                        <option key={p.id} value={p.id}>
+                          {existing ? `[${existing.status}] ` : ""}
+                          {p.author}: {p.content.slice(0, 44)}...
+                        </option>
+                      );
+                    })}
                   </select>
                   <div className="grid grid-cols-2 gap-2">
                     <input
@@ -623,6 +643,29 @@ export function GovModule() {
                           >
                             Reject Ticket
                           </button>
+                        </div>
+                      )}
+                      {tkt.appealStatus === "Submitted" && (
+                        <div className="mt-2 rounded-lg border border-amber-500/35 bg-amber-500/10 p-2">
+                          <div className="text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                            Citizen Appeal Submitted: &ldquo;{tkt.appealNote}&rdquo;
+                          </div>
+                          <div className="mt-1.5 flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => resolveTakedownAppeal(tkt.id, "Reinstated")}
+                              className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
+                            >
+                              Uphold Appeal & Reinstate
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => resolveTakedownAppeal(tkt.id, "Rejected")}
+                              className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 text-[11px] font-semibold"
+                            >
+                              Dismiss Appeal
+                            </button>
+                          </div>
                         </div>
                       )}
                     </div>

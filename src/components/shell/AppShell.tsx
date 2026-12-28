@@ -238,16 +238,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
 
-          {/* Global AI Search */}
+          {/* Global AI Search (Desktop) */}
           <div className="relative hidden max-w-md flex-1 md:block">
             <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[var(--text-secondary)]" />
             <input
-              type="search"
+              type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="AI Search across posts, B2B/B2C, news, courses, deals..."
-              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] py-2 pl-9 pr-3 text-xs outline-none focus:border-teal-600"
+              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] py-2 pl-9 pr-8 text-xs outline-none focus:border-teal-600"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-2 rounded p-0.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
 
           {/* Right Controls */}
@@ -355,6 +365,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <Settings className="h-4 w-4" />
             </button>
+          </div>
+        </div>
+        {/* Mobile AI Search */}
+        <div className="border-t border-[var(--border-subtle)] px-4 py-2 md:hidden">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[var(--text-secondary)]" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search posts, products, news, courses..."
+              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] py-1.5 pl-8 pr-8 text-xs outline-none focus:border-teal-600"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear mobile search"
+                className="absolute right-2.5 top-1.5 rounded p-0.5 text-[var(--text-secondary)]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
         </div>
       </header>

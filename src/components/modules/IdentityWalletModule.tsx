@@ -38,6 +38,7 @@ export function IdentityWalletModule() {
     role,
     currency,
     bricsId,
+    updateBricsIdProfile,
     setGovDepartment,
     advanceKycStep,
     walletBalances,
@@ -180,8 +181,53 @@ export function IdentityWalletModule() {
               </div>
             </div>
 
+            <div className="mt-4 grid gap-2.5 border-t border-white/15 pt-3 text-xs sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-slate-300">Sovereign Country</label>
+                <select
+                  aria-label="BricsID Country"
+                  value={bricsId.country}
+                  onChange={(e) =>
+                    updateBricsIdProfile({
+                      country: e.target.value as import("@/types/brics").BricsCountry,
+                    })
+                  }
+                  className="w-full rounded-xl border border-white/20 bg-slate-900/80 px-3 py-1.5 text-xs text-white outline-none"
+                >
+                  {(
+                    [
+                      "India",
+                      "China",
+                      "Russia",
+                      "Brazil",
+                      "South Africa",
+                      "UAE",
+                      "Egypt",
+                      "Ethiopia",
+                      "Iran",
+                      "Saudi Arabia",
+                    ] as const
+                  ).map((c) => (
+                    <option key={c} value={c}>
+                      {COUNTRY_FLAGS[c]} {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-slate-300">Citizen / Official Name</label>
+                <input
+                  type="text"
+                  aria-label="BricsID Full Name"
+                  value={bricsId.fullName}
+                  onChange={(e) => updateBricsIdProfile({ fullName: e.target.value })}
+                  className="w-full rounded-xl border border-white/20 bg-slate-900/80 px-3 py-1.5 text-xs text-white outline-none"
+                />
+              </div>
+            </div>
+
             {role === "Government" && (
-              <div className="mt-4 border-t border-white/15 pt-3 text-xs">
+              <div className="mt-3 text-xs">
                 <label className="mb-1 block text-slate-300">
                   Active Ministry / Department Credential
                 </label>
