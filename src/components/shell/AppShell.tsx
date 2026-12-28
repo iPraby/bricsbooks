@@ -349,149 +349,156 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         className="mx-auto flex w-full max-w-[1440px] flex-1 gap-6 px-4 py-5 pb-24 lg:pb-8"
       >
         {/* Desktop Sidebar */}
-        <aside className="hidden w-60 shrink-0 lg:block">
-          <nav aria-label="Primary Modules" className="sticky top-20 space-y-1.5">
-            {(() => {
-              const roleOrder: Record<UserRole, PrimarySection[]> = {
-                Citizen: ["social", "life", "news", "commerce", "courses", "identity", "investors"],
-                Merchant: ["commerce", "identity", "social", "investors", "news", "life", "courses"],
-                Educator: ["courses", "social", "identity", "news", "commerce", "life", "investors"],
-                Investor: ["investors", "news", "commerce", "identity", "social", "courses", "life"],
-              };
-              const ordered = [...NAV_ITEMS].sort(
-                (a, b) => roleOrder[role].indexOf(a.id) - roleOrder[role].indexOf(b.id)
-              );
-              return ordered.map((item, idx) => {
-                const Icon = item.icon;
-                const active = activeSection === item.id;
-                const isPrimary = idx === 0;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setActiveSection(item.id)}
-                    className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left transition ${
-                      active ? item.activeBg : "hover:bg-[var(--bg-surface)]"
-                    }`}
-                  >
-                    <Icon className={`h-5 w-5 shrink-0 ${active ? "text-white" : item.iconColor}`} />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-1 text-sm font-semibold">
-                        <span className="truncate">{item.label}</span>
-                        {isPrimary && (
-                          <span
-                            className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
-                              active
-                                ? "bg-white/20 text-white"
-                                : "mod-soft"
-                            }`}
-                          >
-                            {role}
-                          </span>
-                        )}
-                      </div>
-                      <div
-                        className={`truncate text-[11px] ${
-                          active ? "text-white/85" : "text-[var(--text-secondary)]"
+        {(() => {
+          const ROLE_SECTIONS: Record<UserRole, PrimarySection[]> = {
+            Citizen: ["social", "life", "news", "commerce", "courses", "identity"],
+            Merchant: ["commerce", "social", "news", "investors", "identity"],
+            Educator: ["courses", "social", "news", "identity"],
+            Investor: ["investors", "news", "social", "identity"],
+          };
+          const allowed = ROLE_SECTIONS[role];
+          const visibleNavItems = allowed
+            .map((id) => NAV_ITEMS.find((n) => n.id === id)!)
+            .filter(Boolean);
+
+          return (
+            <>
+              <aside className="hidden w-60 shrink-0 lg:block">
+                <nav aria-label="Primary Modules" className="sticky top-20 space-y-1.5">
+                  {visibleNavItems.map((item, idx) => {
+                    const Icon = item.icon;
+                    const active = activeSection === item.id;
+                    const isPrimary = idx === 0;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setActiveSection(item.id)}
+                        className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left transition ${
+                          active ? item.activeBg : "hover:bg-[var(--bg-surface)]"
                         }`}
                       >
-                        {item.sublabel}
+                        <Icon className={`h-5 w-5 shrink-0 ${active ? "text-white" : item.iconColor}`} />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1 text-sm font-semibold">
+                            <span className="truncate">{item.label}</span>
+                            {isPrimary && (
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                                  active ? "bg-white/20 text-white" : "mod-soft"
+                                }`}
+                              >
+                                {role}
+                              </span>
+                            )}
+                          </div>
+                          <div
+                            className={`truncate text-[11px] ${
+                              active ? "text-white/85" : "text-[var(--text-secondary)]"
+                            }`}
+                          >
+                            {item.sublabel}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+
+                  {/* Sidebar Role & BricsID Quick Card */}
+                  <div className="brics-card mt-4 space-y-2.5 rounded-2xl p-3.5">
+                    <div className="flex items-center justify-between text-xs font-bold">
+                      <span>{role} Focus</span>
+                      <span className="mod-text">Lvl {level} • {xp} XP</span>
+                    </div>
+                    <p className="text-[11px] text-[var(--text-secondary)]">
+                      {role === "Citizen" && "Social networking, cultural exchange, BricsCare & BricsTrip."}
+                      {role === "Merchant" && "Export-Import AI Rating, BricsTrade RFQs & BricsFreight."}
+                      {role === "Educator" && "Open Faculty Studio, AI 6-lang dubs & Live Campus."}
+                      {role === "Investor" && "AI Due-Diligence, Deal Rooms & BricsMeet Pitch Rooms."}
+                    </p>
+                    <div className="border-t border-[var(--border-subtle)] pt-2">
+                      <div className="flex items-center justify-between text-xs font-semibold">
+                        <span>Trust Score</span>
+                        <span className="mod-text font-bold">{bricsId.trustScore}/100</span>
+                      </div>
+                      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[var(--bg-elevated)]">
+                        <div
+                          className="mod-bar h-full rounded-full transition-all"
+                          style={{ width: `${bricsId.trustScore}%` }}
+                        />
                       </div>
                     </div>
-                  </button>
-                );
-              });
-            })()}
+                  </div>
+                </nav>
+              </aside>
 
-            {/* Sidebar Role & BricsID Quick Card */}
-            <div className="brics-card mt-4 space-y-2.5 rounded-2xl p-3.5">
-              <div className="flex items-center justify-between text-xs font-bold">
-                <span>{role} Focus</span>
-                <span className="mod-text">Lvl {level} • {xp} XP</span>
-              </div>
-              <p className="text-[11px] text-[var(--text-secondary)]">
-                {role === "Citizen" && "Social networking, cultural exchange, BricsCare & BricsTrip."}
-                {role === "Merchant" && "Export-Import AI Rating, BricsTrade RFQs & BricsFreight."}
-                {role === "Educator" && "Open Faculty Studio, AI 6-lang dubs & Live Campus."}
-                {role === "Investor" && "AI Due-Diligence, Deal Rooms & BricsMeet Pitch Rooms."}
-              </p>
-              <div className="border-t border-[var(--border-subtle)] pt-2">
-                <div className="flex items-center justify-between text-xs font-semibold">
-                  <span>Trust Score</span>
-                  <span className="mod-text font-bold">{bricsId.trustScore}/100</span>
+              {/* Active Module Content (Middle + Right Side) */}
+              <main className="mod-workspace min-w-0 flex-1 overflow-x-hidden rounded-3xl p-3 sm:p-5">
+                <div className="brics-card mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-xs">
+                  <div className="flex items-center gap-2">
+                    <span className="mod-soft rounded-lg px-2 py-0.5 font-bold">
+                      {role} Mode
+                    </span>
+                    <span className="text-[var(--text-secondary)]">
+                      {role === "Citizen" && "Social, Cultural Stories, BricsLife, News & Learning"}
+                      {role === "Merchant" && "BricsMart, BricsTrade B2B, Export-Import AI & Trade Finance"}
+                      {role === "Educator" && "BricsLearn Digital University, Live Classes & Faculty Payouts"}
+                      {role === "Investor" && "BricsVentures Deal Rooms, Macro Radar & Founder Network"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <select
+                      aria-label="Switch Role"
+                      value={role}
+                      onChange={(e) => setRole(e.target.value as UserRole)}
+                      className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-1 text-[11px] font-semibold outline-none sm:hidden"
+                    >
+                      {ROLES.map((r) => (
+                        <option key={r} value={r}>
+                          Role: {r}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="hidden text-[11px] text-[var(--text-secondary)] sm:inline">
+                      {visibleNavItems.length} {role} sections
+                    </span>
+                  </div>
                 </div>
-                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[var(--bg-elevated)]">
-                  <div
-                    className="mod-bar h-full rounded-full transition-all"
-                    style={{ width: `${bricsId.trustScore}%` }}
-                  />
-                </div>
-              </div>
-            </div>
-          </nav>
-        </aside>
+                {children}
+              </main>
 
-        {/* Active Module Content (Middle + Right Side) */}
-        <main className="mod-workspace min-w-0 flex-1 overflow-x-hidden rounded-3xl p-3 sm:p-5">
-          <div className="brics-card mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-xs">
-            <div className="flex items-center gap-2">
-              <span className="mod-soft rounded-lg px-2 py-0.5 font-bold">
-                {role} Mode
-              </span>
-              <span className="text-[var(--text-secondary)]">
-                {role === "Citizen" && "Default: BricsStream Social, Cultural Stories & BricsLife"}
-                {role === "Merchant" && "Default: BricsMart, BricsTrade B2B & Export-Import AI"}
-                {role === "Educator" && "Default: BricsLearn Digital University & Faculty Studio"}
-                {role === "Investor" && "Default: BricsVentures Deal Rooms & AI Due-Diligence"}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <select
-                aria-label="Switch Role"
-                value={role}
-                onChange={(e) => setRole(e.target.value as UserRole)}
-                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-1 text-[11px] font-semibold outline-none sm:hidden"
+              {/* Mobile Bottom Nav */}
+              <nav
+                aria-label="Mobile Navigation"
+                style={{
+                  gridTemplateColumns: `repeat(${visibleNavItems.length}, minmax(0, 1fr))`,
+                }}
+                className="fixed bottom-0 left-0 right-0 z-30 grid border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-0.5 py-1.5 lg:hidden"
               >
-                {ROLES.map((r) => (
-                  <option key={r} value={r}>
-                    Role: {r}
-                  </option>
-                ))}
-              </select>
-              <span className="hidden text-[11px] text-[var(--text-secondary)] sm:inline">
-                All 7 pillars unlocked
-              </span>
-            </div>
-          </div>
-          {children}
-        </main>
-      </div>
-
-      {/* Mobile Bottom Nav */}
-      <nav
-        aria-label="Mobile Navigation"
-        className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-7 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-0.5 py-1.5 lg:hidden"
-      >
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const active = activeSection === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setActiveSection(item.id)}
-              className={`flex flex-col items-center gap-0.5 rounded-xl py-1 text-[9px] ${
-                active ? `${item.iconColor} font-bold` : "font-medium text-[var(--text-secondary)]"
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-              <span className="max-w-full truncate px-0.5">
-                {item.label.replace("Brics", "")}
-              </span>
-            </button>
+                {visibleNavItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeSection === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveSection(item.id)}
+                      className={`flex flex-col items-center gap-0.5 rounded-xl py-1 text-[9px] ${
+                        active ? `${item.iconColor} font-bold` : "font-medium text-[var(--text-secondary)]"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                      <span className="max-w-full truncate px-0.5">
+                        {item.label.replace("Brics", "")}
+                      </span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </>
           );
-        })}
-      </nav>
+        })()}
+      </div>
 
       {/* AI Copilot Drawer */}
       <AiCopilotDrawer />
