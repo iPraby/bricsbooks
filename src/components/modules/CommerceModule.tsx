@@ -16,7 +16,6 @@ import { useBrics } from "@/context/BricsContext";
 import {
   COUNTRY_FLAGS,
   RETAIL_PRODUCTS,
-  WHOLESALE_LISTINGS,
   formatMoney,
 } from "@/data/mockData";
 import { BricsCountry, WholesaleListing } from "@/types/brics";
@@ -36,14 +35,37 @@ export function CommerceModule() {
     currency,
     searchQuery,
     addToCart,
+    wholesaleListings,
+    publishWholesaleListing,
     rfqs,
     submitRFQ,
     openAiWithPrompt,
+    bricsId,
+    showToast,
   } = useBrics();
 
-  const [tab, setTab] = useState<"b2c" | "b2b" | "logistics">("b2c");
+  const [tab, setTab] = useState<"b2c" | "b2b" | "logistics" | "export">("b2c");
   const [catFilter, setCatFilter] = useState("All");
   const [countryFilter, setCountryFilter] = useState("All");
+
+  // Export/Import Business Studio state
+  const [expTitle, setExpTitle] = useState("");
+  const [expCategory, setExpCategory] = useState("Agriculture & Spices");
+  const [expMoq, setExpMoq] = useState(20);
+  const [expUnit, setExpUnit] = useState("Metric Tons");
+  const [expPriceBase, setExpPriceBase] = useState(1450);
+  const [expLeadDays, setExpLeadDays] = useState(12);
+  const [expHsReady, setExpHsReady] = useState(true);
+  const [expCertReady, setExpCertReady] = useState(true);
+  const [expEscrow, setExpEscrow] = useState(true);
+
+  const computedAiRating = Math.min(
+    99,
+    (bricsId.kycStatus === "Verified" ? 30 : 22) +
+      (expHsReady ? 24 : 10) +
+      (expCertReady ? 24 : 10) +
+      (expEscrow ? 20 : 8)
+  );
 
   // B2B RFQ Modal-like inline state
   const [selectedListing, setSelectedListing] = useState<WholesaleListing | null>(null);
@@ -70,7 +92,7 @@ export function CommerceModule() {
     return matchCat && matchCountry && matchSearch;
   });
 
-  const filteredWholesale = WHOLESALE_LISTINGS.filter(
+  const filteredWholesale = wholesaleListings.filter(
     (w) =>
       !searchQuery.trim() ||
       w.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -92,13 +114,14 @@ export function CommerceModule() {
         <div>
           <h1 className="text-lg font-bold tracking-tight">BricsMart & BricsTrade Commerce</h1>
           <p className="text-xs text-[var(--text-secondary)]">
-            Shop retail products on BricsMart, source wholesale MOQ containers on BricsTrade, and estimate customs
+            Shop retail on BricsMart, trade B2B on BricsTrade, or launch your own Export-Import business with AI Rating
           </p>
         </div>
-        <div className="grid w-full grid-cols-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-[11px] font-semibold sm:flex sm:w-auto sm:text-xs">
+        <div className="grid w-full grid-cols-2 gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-[11px] font-semibold sm:flex sm:w-auto sm:text-xs">
           {[
             { id: "b2c" as const, label: "BricsMart", icon: ShoppingBag },
             { id: "b2b" as const, label: "BricsTrade", icon: Factory },
+            { id: "export" as const, label: "Export/Import", icon: Sparkles },
             { id: "logistics" as const, label: "BricsFreight", icon: Truck },
           ].map((t) => {
             const Icon = t.icon;
@@ -516,6 +539,184 @@ export function CommerceModule() {
                   {formatMoney(landedUSD, currency)}
                 </span>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: START EXPORT-IMPORT BUSINESS WITH AI RATING */}
+      {tab === "export" && (
+        <div className="grid gap-5 lg:grid-cols-2">
+          <div className="brics-card rounded-2xl p-5">
+            <h2 className="text-base font-bold">
+              Open Export-Import Business Studio (Anyone Can Start)
+            </h2>
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              List your products for global BRICS+ buyers — BricsAI automatically scores your export readiness & trust rating.
+            </p>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                publishWholesaleListing({
+                  title: expTitle,
+                  category: expCategory,
+                  moq: expMoq,
+                  unit: expUnit,
+                  unitPriceBase: expPriceBase,
+                  leadTimeDays: expLeadDays,
+                  aiReliabilityScore: computedAiRating,
+                });
+                setExpTitle("");
+                setTab("b2b");
+              }}
+              className="mt-4 space-y-3 text-xs"
+            >
+              <div>
+                <label className="mb-1 block font-semibold">Export / Import Product Name</label>
+                <input
+                  type="text"
+                  required
+                  value={expTitle}
+                  onChange={(e) => setExpTitle(e.target.value)}
+                  placeholder="e.g. Organic Malabar Turmeric & Black Pepper (Export Grade)"
+                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block font-semibold">Category</label>
+                  <select
+                    value={expCategory}
+                    onChange={(e) => setExpCategory(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                  >
+                    <option>Agriculture & Spices</option>
+                    <option>Energy Storage</option>
+                    <option>Textiles & Handloom</option>
+                    <option>Chemicals & Pharma</option>
+                    <option>Electronics & IoT</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold">Lead Time (Days)</label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={expLeadDays}
+                    onChange={(e) => setExpLeadDays(Number(e.target.value))}
+                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="mb-1 block font-semibold">Min Order (MOQ)</label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={expMoq}
+                    onChange={(e) => setExpMoq(Number(e.target.value))}
+                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold">Unit</label>
+                  <input
+                    type="text"
+                    value={expUnit}
+                    onChange={(e) => setExpUnit(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold">Base Price</label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={expPriceBase}
+                    onChange={(e) => setExpPriceBase(Number(e.target.value))}
+                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
+                <div className="font-semibold">AI Rating Factors</div>
+                <label className="flex cursor-pointer items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={expHsReady}
+                    onChange={(e) => setExpHsReady(e.target.checked)}
+                    className="accent-orange-600"
+                  />
+                  <span>8-Digit HS Code & Customs Docs Ready (+24 pts)</span>
+                </label>
+                <label className="flex cursor-pointer items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={expCertReady}
+                    onChange={(e) => setExpCertReady(e.target.checked)}
+                    className="accent-orange-600"
+                  />
+                  <span>ISO / BIS / Organic Quality Certified (+24 pts)</span>
+                </label>
+                <label className="flex cursor-pointer items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={expEscrow}
+                    onChange={(e) => setExpEscrow(e.target.checked)}
+                    className="accent-orange-600"
+                  />
+                  <span>100% Local-Currency BricsPay Escrow Enabled (+20 pts)</span>
+                </label>
+              </div>
+
+              <button type="submit" className="mod-btn w-full rounded-xl py-2.5 font-semibold">
+                Launch Export-Import Listing on BricsTrade (+100 XP)
+              </button>
+            </form>
+          </div>
+
+          {/* Live AI Rating Preview */}
+          <div className="brics-card space-y-4 rounded-2xl p-5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold">Live BricsAI Export-Import Rating</h3>
+              <span className="mod-soft rounded-full px-3 py-1 text-sm font-extrabold">
+                {computedAiRating} / 100
+              </span>
+            </div>
+            <div className="h-3 overflow-hidden rounded-full bg-[var(--bg-elevated)]">
+              <div
+                className="mod-bar h-full rounded-full transition-all"
+                style={{ width: `${computedAiRating}%` }}
+              />
+            </div>
+            <div className="space-y-2 text-xs">
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
+                <strong>BricsID Supplier Identity:</strong>{" "}
+                {bricsId.kycStatus === "Verified"
+                  ? "Verified (30/30 pts)"
+                  : "Pending Step 3 (22/30 pts — complete KYC for max score)"}
+              </div>
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
+                <strong>Target Settlement Currency:</strong> {currency} (Local-Currency Rail) • Unit Est:{" "}
+                {formatMoney(expPriceBase, currency)}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  showToast(`BricsAI Rating simulated: ${computedAiRating}/100`);
+                  openAiWithPrompt(
+                    `Analyze export demand across BRICS+ for "${expTitle || expCategory}" with AI Rating ${computedAiRating}/100.`
+                  );
+                }}
+                className="mod-border mod-soft inline-flex w-full items-center justify-center gap-1.5 rounded-xl border py-2 font-semibold"
+              >
+                <Sparkles className="h-4 w-4" />
+                <span>Ask BricsAI for Buyer Demand & Tariff Tips</span>
+              </button>
             </div>
           </div>
         </div>

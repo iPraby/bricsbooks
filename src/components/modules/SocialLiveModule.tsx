@@ -34,12 +34,14 @@ export function SocialLiveModule() {
     currency,
     searchQuery,
     addToCart,
+    bookLifeServiceWithWallet,
     setActiveSection,
     openAiWithPrompt,
     showToast,
   } = useBrics();
 
-  const [tab, setTab] = useState<"feed" | "live" | "chat">("feed");
+  const [tab, setTab] = useState<"feed" | "creators" | "live" | "chat">("feed");
+  const [creatorFormat, setCreatorFormat] = useState<"All" | "Short Reel" | "Video" | "Micro-Thread">("All");
   const [channelFilter, setChannelFilter] = useState<string>("All");
   const [newPostText, setNewPostText] = useState("");
   const [newPostChannel, setNewPostChannel] = useState("#CrossBorderTrade");
@@ -107,9 +109,10 @@ export function SocialLiveModule() {
             Connect across 10+ BRICS+ nations, celebrate diverse cultures, auto-translate chats & settle in local currencies
           </p>
         </div>
-        <div className="grid w-full grid-cols-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-[11px] font-semibold sm:flex sm:w-auto sm:text-xs">
+        <div className="grid w-full grid-cols-2 gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-[11px] font-semibold sm:flex sm:w-auto sm:text-xs">
           {[
             { id: "feed" as const, label: "BricsStream", icon: Users },
+            { id: "creators" as const, label: "Creators", icon: Sparkles },
             { id: "live" as const, label: "BricsMeet", icon: Video },
             { id: "chat" as const, label: "BricsChat", icon: MessageCircle },
           ].map((t) => {
@@ -848,7 +851,7 @@ export function SocialLiveModule() {
               />
               <button
                 type="submit"
-                className="rounded-xl mod-bar px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700"
+                className="mod-btn rounded-xl px-4 py-2 text-xs font-semibold"
               >
                 Send
               </button>
@@ -856,6 +859,138 @@ export function SocialLiveModule() {
           </div>
         </div>
       )}
+
+      {/* TAB 4: BRICSCREATORS (INFLUENCERS: REELS, VIDEOS, THREADS) */}
+      {tab === "creators" && (() => {
+        const creators = [
+          {
+            id: "cr-1",
+            name: "Ananya Verma",
+            handle: "@ananya_tech",
+            country: "India" as const,
+            format: "Video" as const,
+            followers: "420K",
+            aiAuthScore: 96,
+            title: "Inside Shenzhen's Solar Factory & How Indian SMEs Import Zero-USD",
+            duration: "14:20",
+            dubs: "AI Dubbed: HI • EN • ZH • PT • RU • AR",
+            tipBase: 2,
+            affiliateProdId: "b2c-1",
+          },
+          {
+            id: "cr-2",
+            name: "Rafael Costa",
+            handle: "@rafael_rio",
+            country: "Brazil" as const,
+            format: "Short Reel" as const,
+            followers: "1.1M",
+            aiAuthScore: 94,
+            title: "60-Sec Street Coffee & Samba Tour in Rio — Paying Everything via BricsPay QR!",
+            duration: "0:58",
+            dubs: "AI Dubbed: PT • EN • HI • ZH",
+            tipBase: 1,
+            affiliateProdId: "b2c-2",
+          },
+          {
+            id: "cr-3",
+            name: "Lina Zhang",
+            handle: "@lina_shenzhen",
+            country: "China" as const,
+            format: "Micro-Thread" as const,
+            followers: "285K",
+            aiAuthScore: 95,
+            title: "Thread: 5 High-Margin CleanTech Products Trending Across India, UAE & South Africa in 2027 🧵",
+            duration: "3 min read",
+            dubs: "AI Auto-Translated: 6 Languages",
+            tipBase: 2,
+            affiliateProdId: "b2c-5",
+          },
+        ].filter((c) => creatorFormat === "All" || c.format === creatorFormat);
+
+        return (
+          <div className="space-y-4">
+            <div className="brics-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
+              <div>
+                <h2 className="text-sm font-bold">
+                  BricsCreators — Reels, Long Videos & Micro-Threads
+                </h2>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Influencer hub with AI 6-language dubbing, shoppable affiliate tags & instant local-currency fan tips
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {(["All", "Short Reel", "Video", "Micro-Thread"] as const).map((fmt) => (
+                  <button
+                    key={fmt}
+                    type="button"
+                    onClick={() => setCreatorFormat(fmt)}
+                    className={`rounded-full px-3 py-1 text-xs font-medium ${
+                      creatorFormat === fmt
+                        ? "mod-btn"
+                        : "border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
+                    }`}
+                  >
+                    {fmt}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid gap-4 lg:grid-cols-3">
+              {creators.map((cr) => (
+                <div key={cr.id} className="brics-card flex flex-col justify-between rounded-2xl p-4">
+                  <div>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="mod-soft rounded-lg px-2 py-0.5 font-bold">
+                        {cr.format} • {cr.duration}
+                      </span>
+                      <span className="rounded-lg bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                        AI Auth: {cr.aiAuthScore}%
+                      </span>
+                    </div>
+
+                    <div className="mt-3 flex h-32 flex-col items-center justify-center rounded-xl bg-gradient-to-br from-slate-900 via-sky-950 to-indigo-950 p-3 text-center text-white">
+                      <Video className="mb-1.5 h-7 w-7 text-sky-300" />
+                      <div className="line-clamp-2 text-xs font-bold">{cr.title}</div>
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-between text-xs">
+                      <div>
+                        <span className="font-bold">
+                          {COUNTRY_FLAGS[cr.country]} {cr.name}
+                        </span>{" "}
+                        <span className="text-[var(--text-secondary)]">{cr.handle}</span>
+                      </div>
+                      <span className="font-semibold">{cr.followers} fans</span>
+                    </div>
+
+                    <div className="mod-text mt-1.5 text-[11px] font-medium">{cr.dubs}</div>
+                  </div>
+
+                  <div className="mt-4 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        bookLifeServiceWithWallet(`Creator Tip: ${cr.name}`, cr.tipBase, 20)
+                      }
+                      className="mod-btn flex-1 rounded-xl py-2 text-xs font-semibold"
+                    >
+                      Tip {formatMoney(cr.tipBase, currency)} (+20 XP)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => addToCart(cr.affiliateProdId)}
+                      className="rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-xs font-semibold hover:mod-border"
+                    >
+                      Shop Tag
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

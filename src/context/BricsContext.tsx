@@ -17,6 +17,7 @@ import {
   SocialPost,
   UserRole,
   WalletTransaction,
+  WholesaleListing,
 } from "@/types/brics";
 import {
   FX_RATES,
@@ -31,6 +32,7 @@ import {
   INITIAL_TRANSACTIONS,
   INITIAL_WALLET_BALANCES,
   RETAIL_PRODUCTS,
+  WHOLESALE_LISTINGS,
 } from "@/data/mockData";
 
 const STORAGE_KEY = "bricsbooks_demo_state_v2";
@@ -52,6 +54,7 @@ interface BricsState {
   liveRooms: LiveRoom[];
   chats: ChatThread[];
   cart: CartItem[];
+  wholesaleListings: WholesaleListing[];
   rfqs: RFQItem[];
   news: NewsArticle[];
   courses: Course[];
@@ -86,6 +89,15 @@ interface BricsContextValue extends BricsState {
     destination: BricsCountry,
     notes: string
   ) => void;
+  publishWholesaleListing: (input: {
+    title: string;
+    category: string;
+    moq: number;
+    unit: string;
+    unitPriceBase: number;
+    leadTimeDays: number;
+    aiReliabilityScore: number;
+  }) => void;
   enrollCourseWithWallet: (courseId: string) => boolean;
   toggleLessonComplete: (courseId: string, lessonId: string) => void;
   publishCourse: (input: {
@@ -122,6 +134,7 @@ const defaultState: Omit<BricsState, "toastMessage"> = {
   liveRooms: INITIAL_LIVE_ROOMS,
   chats: INITIAL_CHATS,
   cart: [{ productId: "b2c-1", quantity: 1 }],
+  wholesaleListings: WHOLESALE_LISTINGS,
   rfqs: [],
   news: INITIAL_NEWS,
   courses: INITIAL_COURSES,
@@ -412,6 +425,44 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
       xp: prev.xp + 40,
     }));
     showToast("B2B RFQ sent to verified supplier! (+40 XP)");
+  };
+
+  const publishWholesaleListing = (input: {
+    title: string;
+    category: string;
+    moq: number;
+    unit: string;
+    unitPriceBase: number;
+    leadTimeDays: number;
+    aiReliabilityScore: number;
+  }) => {
+    if (!input.title.trim()) return;
+    const newListing: WholesaleListing = {
+      id: `b2b-${Date.now()}`,
+      title: input.title.trim(),
+      category: input.category,
+      supplier: `${state.bricsId.fullName} Global Exports`,
+      country: state.bricsId.country,
+      verified: state.bricsId.kycStatus === "Verified",
+      yearsActive: 1,
+      moq: input.moq,
+      unit: input.unit,
+      tiers: [
+        { minQty: input.moq, priceUSD: input.unitPriceBase },
+        { minQty: input.moq * 5, priceUSD: Math.round(input.unitPriceBase * 0.9) },
+        { minQty: input.moq * 20, priceUSD: Math.round(input.unitPriceBase * 0.82) },
+      ],
+      leadTimeDays: input.leadTimeDays,
+      aiReliabilityScore: input.aiReliabilityScore,
+    };
+    setState((prev) => ({
+      ...prev,
+      wholesaleListings: [newListing, ...prev.wholesaleListings],
+      xp: prev.xp + 100,
+    }));
+    showToast(
+      `Export-Import listing live on BricsTrade! AI Rating: ${input.aiReliabilityScore}/100 (+100 XP)`
+    );
   };
 
   const enrollCourseWithWallet = (courseId: string) => {
@@ -714,6 +765,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
         updateCartQty,
         checkoutCartWithWallet,
         submitRFQ,
+        publishWholesaleListing,
         enrollCourseWithWallet,
         toggleLessonComplete,
         publishCourse,

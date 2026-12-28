@@ -167,6 +167,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setThemePref(next);
     const meta = document.querySelector('meta[name="color-scheme"]');
     if (meta) meta.setAttribute("content", next);
+    const resolved =
+      next === "light dark"
+        ? window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light"
+        : next;
+    document.documentElement.dataset.theme = resolved;
     try {
       if (next === "light dark") {
         localStorage.removeItem("color-scheme");
