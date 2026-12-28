@@ -405,6 +405,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Active Module Content (Middle + Right Side) */}
         <main className="mod-workspace min-w-0 flex-1 overflow-x-hidden rounded-3xl p-3 sm:p-5">
+          <div className="brics-card mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-xs">
+            <div className="flex items-center gap-2">
+              <span className="mod-soft rounded-lg px-2 py-0.5 font-bold">
+                {role} Mode
+              </span>
+              <span className="text-[var(--text-secondary)]">
+                {role === "Citizen" && "Default: BricsStream Social, Cultural Stories & BricsLife"}
+                {role === "Merchant" && "Default: BricsMart, BricsTrade B2B & Export-Import AI"}
+                {role === "Educator" && "Default: BricsLearn Digital University & Faculty Studio"}
+                {role === "Investor" && "Default: BricsVentures Deal Rooms & AI Due-Diligence"}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <select
+                aria-label="Switch Role"
+                value={role}
+                onChange={(e) => setRole(e.target.value as UserRole)}
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-1 text-[11px] font-semibold outline-none sm:hidden"
+              >
+                {ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    Role: {r}
+                  </option>
+                ))}
+              </select>
+              <span className="hidden text-[11px] text-[var(--text-secondary)] sm:inline">
+                All 7 pillars unlocked
+              </span>
+            </div>
+          </div>
           {children}
         </main>
       </div>

@@ -234,8 +234,15 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({ ...prev, currency }));
 
   const setRole = (role: UserRole) => {
-    setState((prev) => ({ ...prev, role }));
-    showToast(`Switched persona to ${role}`);
+    const roleDefaultSection: Record<UserRole, PrimarySection> = {
+      Citizen: "social",
+      Merchant: "commerce",
+      Educator: "courses",
+      Investor: "investors",
+    };
+    const nextSection = roleDefaultSection[role];
+    setState((prev) => ({ ...prev, role, activeSection: nextSection }));
+    showToast(`Switched to ${role} default workspace`);
   };
 
   const setSearchQuery = (searchQuery: string) =>
