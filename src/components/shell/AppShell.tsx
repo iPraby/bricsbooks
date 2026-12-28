@@ -351,54 +351,82 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Desktop Sidebar */}
         <aside className="hidden w-60 shrink-0 lg:block">
           <nav aria-label="Primary Modules" className="sticky top-20 space-y-1.5">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active = activeSection === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveSection(item.id)}
-                  className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left transition ${
-                    active
-                      ? item.activeBg
-                      : "hover:bg-[var(--bg-surface)]"
-                  }`}
-                >
-                  <Icon className={`h-5 w-5 shrink-0 ${active ? "text-white" : item.iconColor}`} />
-                  <div>
-                    <div className="text-sm font-semibold">{item.label}</div>
-                    <div
-                      className={`text-[11px] ${
-                        active ? "text-white/85" : "text-[var(--text-secondary)]"
-                      }`}
-                    >
-                      {item.sublabel}
-                    </div>
-                  </div>
-                </button>
+            {(() => {
+              const roleOrder: Record<UserRole, PrimarySection[]> = {
+                Citizen: ["social", "life", "news", "commerce", "courses", "identity", "investors"],
+                Merchant: ["commerce", "identity", "social", "investors", "news", "life", "courses"],
+                Educator: ["courses", "social", "identity", "news", "commerce", "life", "investors"],
+                Investor: ["investors", "news", "commerce", "identity", "social", "courses", "life"],
+              };
+              const ordered = [...NAV_ITEMS].sort(
+                (a, b) => roleOrder[role].indexOf(a.id) - roleOrder[role].indexOf(b.id)
               );
-            })}
+              return ordered.map((item, idx) => {
+                const Icon = item.icon;
+                const active = activeSection === item.id;
+                const isPrimary = idx === 0;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveSection(item.id)}
+                    className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left transition ${
+                      active ? item.activeBg : "hover:bg-[var(--bg-surface)]"
+                    }`}
+                  >
+                    <Icon className={`h-5 w-5 shrink-0 ${active ? "text-white" : item.iconColor}`} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1 text-sm font-semibold">
+                        <span className="truncate">{item.label}</span>
+                        {isPrimary && (
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                              active
+                                ? "bg-white/20 text-white"
+                                : "mod-soft"
+                            }`}
+                          >
+                            {role}
+                          </span>
+                        )}
+                      </div>
+                      <div
+                        className={`truncate text-[11px] ${
+                          active ? "text-white/85" : "text-[var(--text-secondary)]"
+                        }`}
+                      >
+                        {item.sublabel}
+                      </div>
+                    </div>
+                  </button>
+                );
+              });
+            })()}
 
-            {/* Sidebar BricsID & AI Quick Card */}
-            <div className="brics-card mt-4 rounded-2xl p-3.5">
-              <div className="flex items-center justify-between text-xs font-semibold">
-                <span>Trust Score</span>
-                <span className="mod-text font-bold">
-                  {bricsId.trustScore}/100
-                </span>
+            {/* Sidebar Role & BricsID Quick Card */}
+            <div className="brics-card mt-4 space-y-2.5 rounded-2xl p-3.5">
+              <div className="flex items-center justify-between text-xs font-bold">
+                <span>{role} Focus</span>
+                <span className="mod-text">Lvl {level} • {xp} XP</span>
               </div>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--bg-elevated)]">
-                <div
-                  className="mod-bar h-full rounded-full transition-all"
-                  style={{ width: `${bricsId.trustScore}%` }}
-                />
-              </div>
-              <p className="mt-2 text-[11px] text-[var(--text-secondary)]">
-                {bricsId.kycStatus === "Verified"
-                  ? "Verified BricsID unlocks B2B Escrow & Investor Deal Rooms."
-                  : "Complete Step 3 KYC in BricsID to boost Trust Score to 96."}
+              <p className="text-[11px] text-[var(--text-secondary)]">
+                {role === "Citizen" && "Social networking, cultural exchange, BricsCare & BricsTrip."}
+                {role === "Merchant" && "Export-Import AI Rating, BricsTrade RFQs & BricsFreight."}
+                {role === "Educator" && "Open Faculty Studio, AI 6-lang dubs & Live Campus."}
+                {role === "Investor" && "AI Due-Diligence, Deal Rooms & BricsMeet Pitch Rooms."}
               </p>
+              <div className="border-t border-[var(--border-subtle)] pt-2">
+                <div className="flex items-center justify-between text-xs font-semibold">
+                  <span>Trust Score</span>
+                  <span className="mod-text font-bold">{bricsId.trustScore}/100</span>
+                </div>
+                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[var(--bg-elevated)]">
+                  <div
+                    className="mod-bar h-full rounded-full transition-all"
+                    style={{ width: `${bricsId.trustScore}%` }}
+                  />
+                </div>
+              </div>
             </div>
           </nav>
         </aside>
