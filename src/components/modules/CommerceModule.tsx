@@ -15,6 +15,8 @@ import {
 import { useBrics } from "@/context/BricsContext";
 import {
   COUNTRY_FLAGS,
+  CURRENCY_SYMBOLS,
+  FX_RATES,
   RETAIL_PRODUCTS,
   formatMoney,
 } from "@/data/mockData";
@@ -49,12 +51,12 @@ export function CommerceModule() {
   const [catFilter, setCatFilter] = useState("All");
   const [countryFilter, setCountryFilter] = useState("All");
 
-  // Export/Import Business Studio state
+  // Export/Import Business Studio state (stored in active currency input, converted on publish)
   const [expTitle, setExpTitle] = useState("");
   const [expCategory, setExpCategory] = useState("Agriculture & Spices");
   const [expMoq, setExpMoq] = useState(20);
   const [expUnit, setExpUnit] = useState("Metric Tons");
-  const [expPriceBase, setExpPriceBase] = useState(1450);
+  const [expPriceLocal, setExpPriceLocal] = useState(() => Math.round(1450 * FX_RATES[currency]));
   const [expLeadDays, setExpLeadDays] = useState(12);
   const [expHsReady, setExpHsReady] = useState(true);
   const [expCertReady, setExpCertReady] = useState(true);
@@ -71,14 +73,18 @@ export function CommerceModule() {
   // B2B RFQ Modal-like inline state
   const [selectedListing, setSelectedListing] = useState<WholesaleListing | null>(null);
   const [rfqQty, setRfqQty] = useState(50);
-  const [rfqTargetPrice, setRfqTargetPrice] = useState(600);
+  const [rfqTargetPriceLocal, setRfqTargetPriceLocal] = useState(() =>
+    Math.round(600 * FX_RATES[currency])
+  );
   const [rfqDest, setRfqDest] = useState<BricsCountry>("India");
   const [rfqNotes, setRfqNotes] = useState("Need CE/BIS compliance & BricsPay Escrow.");
 
   // Logistics Estimator state
   const [origin, setOrigin] = useState<BricsCountry>("China");
   const [destination, setDestination] = useState<BricsCountry>("India");
-  const [cargoValueUSD, setCargoValueUSD] = useState(12000);
+  const [cargoValueLocal, setCargoValueLocal] = useState(() =>
+    Math.round(12000 * FX_RATES[currency])
+  );
   const [weightKg, setWeightKg] = useState(450);
 
   const categories = ["All", "Clean Energy", "Food & Gourmet", "Apparel", "Health & Wellness", "Electronics"];
@@ -100,12 +106,13 @@ export function CommerceModule() {
       w.supplier.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  // Deterministic logistics estimate
+  // Deterministic logistics estimate (convert local invoice value to base USD for freight/duty calculation)
   const sameCountry = origin === destination;
   const estDays = sameCountry ? "2–3 days" : "11–16 days";
+  const cargoValueUSD = cargoValueLocal / FX_RATES[currency];
   const freightUSD = sameCountry ? Math.round(weightKg * 0.4) : Math.round(weightKg * 2.1 + 180);
   const dutyRate = sameCountry ? 0 : 0.065; // Preferential BRICS+ tariff
-  const dutyUSD = Math.round(cargoValueUSD * dutyRate);
+  const dutyUSD = cargoValueUSD * dutyRate;
   const landedUSD = cargoValueUSD + freightUSD + dutyUSD;
 
   return (
@@ -266,6 +273,11 @@ export function CommerceModule() {
               </div>
             ))}
           </div>
+          {filteredRetail.length === 0 && (
+            <div className="brics-card rounded-2xl p-6 text-center text-xs text-[var(--text-secondary)]">
+              No BricsMart products match your current category, origin, or search filter.
+            </div>
+          )}
         </div>
       )}
 
@@ -273,7 +285,16 @@ export function CommerceModule() {
       {tab === "b2b" && (
         <div className="grid gap-5 lg:grid-cols-3">
           <div className="space-y-4 lg:col-span-2">
-            {filteredWholesale.map((item) => (
+            {filteredWholesale.length === 0 && (
+              <div className="brics-card rounded-2xl p-6 text-center text-xs text-[var(--text-secondary)]">
+                No BricsTrade wholesale listings match your search.
+              </div>
+            )}
+            {filteredWholesale.map((item) => {
+              const isBlockedCat = countryPolicies[
+                bricsId.country
+              ]?.blockedProductCategories.includes(item.category);
+              return (
               <div
                 key={item.id}
                 className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
@@ -323,18 +344,26 @@ export function CommerceModule() {
                 </div>
 
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedListing(item);
-                      setRfqQty(item.moq);
-                      setRfqTargetPrice(item.tiers[0].priceUSD);
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-xl mod-bar px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700"
-                  >
-                    <FileText className="h-3.5 w-3.5" />
-                    <span>Request Quotation (RFQ)</span>
-                  </button>
+                  {isBlockedCat ? (
+                    <span className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-xs font-bold text-rose-700 dark:text-rose-300">
+                      Restricted in {bricsId.country}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedListing(item);
+                        setRfqQty(item.moq);
+                        setRfqTargetPriceLocal(
+                          Math.round(item.tiers[0].priceUSD * FX_RATES[currency])
+                        );
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-xl mod-bar px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700"
+                    >
+                      <FileText className="h-3.5 w-3.5" />
+                      <span>Request Quotation (RFQ)</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() =>
@@ -347,7 +376,8 @@ export function CommerceModule() {
                   </button>
                 </div>
               </div>
-            ))}
+            );
+            })}
           </div>
 
           {/* RFQ Form & Submitted RFQs */}
@@ -364,7 +394,7 @@ export function CommerceModule() {
                       selectedListing.id,
                       selectedListing.title,
                       rfqQty,
-                      rfqTargetPrice,
+                      rfqTargetPriceLocal,
                       rfqDest,
                       rfqNotes
                     );
@@ -380,18 +410,30 @@ export function CommerceModule() {
                       type="number"
                       min={selectedListing.moq}
                       value={rfqQty}
-                      onChange={(e) => setRfqQty(Number(e.target.value))}
+                      onChange={(e) => {
+                        const qty = Number(e.target.value);
+                        setRfqQty(qty);
+                        const matchedTier = [...selectedListing.tiers]
+                          .reverse()
+                          .find((t) => qty >= t.minQty);
+                        if (matchedTier) {
+                          setRfqTargetPriceLocal(
+                            Math.round(matchedTier.priceUSD * FX_RATES[currency])
+                          );
+                        }
+                      }}
                       className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
                     />
                   </div>
                   <div>
                     <label className="mb-1 block font-semibold">
-                      Target Unit Price (Local Currency: {currency})
+                      Target Unit Price ({CURRENCY_SYMBOLS[currency]} {currency})
                     </label>
                     <input
                       type="number"
-                      value={rfqTargetPrice}
-                      onChange={(e) => setRfqTargetPrice(Number(e.target.value))}
+                      min={1}
+                      value={rfqTargetPriceLocal}
+                      onChange={(e) => setRfqTargetPriceLocal(Number(e.target.value))}
                       className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
                     />
                   </div>
@@ -500,12 +542,13 @@ export function CommerceModule() {
               </div>
               <div>
                 <label className="mb-1 block font-semibold">
-                  Invoice Value (Local Settlement Base)
+                  Invoice Value ({CURRENCY_SYMBOLS[currency]} {currency})
                 </label>
                 <input
                   type="number"
-                  value={cargoValueUSD}
-                  onChange={(e) => setCargoValueUSD(Math.max(100, Number(e.target.value)))}
+                  min={100}
+                  value={cargoValueLocal}
+                  onChange={(e) => setCargoValueLocal(Math.max(100, Number(e.target.value)))}
                   className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
                 />
               </div>
@@ -513,6 +556,7 @@ export function CommerceModule() {
                 <label className="mb-1 block font-semibold">Shipment Weight (kg)</label>
                 <input
                   type="number"
+                  min={1}
                   value={weightKg}
                   onChange={(e) => setWeightKg(Math.max(1, Number(e.target.value)))}
                   className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
@@ -539,7 +583,9 @@ export function CommerceModule() {
                 <span className="font-semibold">{formatMoney(freightUSD, currency)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[var(--text-secondary)]">Preferential Duty (6.5%)</span>
+                <span className="text-[var(--text-secondary)]">
+                  {sameCountry ? "Domestic Corridor (0% Duty)" : "Preferential Duty (6.5%)"}
+                </span>
                 <span className="font-semibold">{formatMoney(dutyUSD, currency)}</span>
               </div>
               <div className="flex justify-between border-t border-[var(--border-subtle)] pt-2.5 text-base font-bold">
@@ -571,7 +617,7 @@ export function CommerceModule() {
                   category: expCategory,
                   moq: expMoq,
                   unit: expUnit,
-                  unitPriceBase: expPriceBase,
+                  unitPriceLocal: expPriceLocal,
                   leadTimeDays: expLeadDays,
                   aiReliabilityScore: computedAiRating,
                 });
@@ -640,12 +686,14 @@ export function CommerceModule() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block font-semibold">Base Price</label>
+                  <label className="mb-1 block font-semibold">
+                    Unit Price ({CURRENCY_SYMBOLS[currency]})
+                  </label>
                   <input
                     type="number"
                     min={1}
-                    value={expPriceBase}
-                    onChange={(e) => setExpPriceBase(Number(e.target.value))}
+                    value={expPriceLocal}
+                    onChange={(e) => setExpPriceLocal(Number(e.target.value))}
                     className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
                   />
                 </div>
@@ -711,7 +759,8 @@ export function CommerceModule() {
               </div>
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
                 <strong>Target Settlement Currency:</strong> {currency} (Local-Currency Rail) • Unit Est:{" "}
-                {formatMoney(expPriceBase, currency)}
+                {CURRENCY_SYMBOLS[currency]}
+                {expPriceLocal.toLocaleString("en-US")}
               </div>
               <button
                 type="button"

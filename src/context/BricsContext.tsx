@@ -8,7 +8,12 @@ import {
   ChatThread,
   Course,
   CurrencyCode,
+  DeepLinkTarget,
   GamificationQuest,
+  GovClearance,
+  GovGrade,
+  GovTender,
+  GovTier,
   InvestorDeal,
   LiveRoom,
   NewsArticle,
@@ -24,6 +29,7 @@ import {
   GovDepartment,
 } from "@/types/brics";
 import {
+  CURRENCY_SYMBOLS,
   FX_RATES,
   INITIAL_BRICS_ID,
   INITIAL_CHATS,
@@ -43,6 +49,7 @@ const STORAGE_KEY = "bricsbooks_demo_state_v2";
 
 interface BricsState {
   activeSection: PrimarySection;
+  deepLink: DeepLinkTarget;
   currency: CurrencyCode;
   role: UserRole;
   searchQuery: string;
@@ -66,11 +73,22 @@ interface BricsState {
   quests: GamificationQuest[];
   countryPolicies: Record<string, CountryPolicy>;
   takedownTickets: TakedownTicket[];
+  govTenders: GovTender[];
+  govClearances: GovClearance[];
+  weddingTasks: { id: string; label: string; done: boolean }[];
+  circleJoined: Record<string, boolean>;
+  wavedCitizens: Record<string, boolean>;
+  greetedStories: Record<string, boolean>;
+  cultureVote: string | null;
+  echoedPosts: Record<string, boolean>;
+  rewardedLessonIds: Record<string, boolean>;
   toastMessage: string | null;
 }
 
 interface BricsContextValue extends BricsState {
   setActiveSection: (section: PrimarySection) => void;
+  navigateTo: (section: PrimarySection, target?: DeepLinkTarget) => void;
+  clearDeepLink: () => void;
   setCurrency: (currency: CurrencyCode) => void;
   setRole: (role: UserRole) => void;
   setSearchQuery: (q: string) => void;
@@ -81,8 +99,14 @@ interface BricsContextValue extends BricsState {
   awardXP: (amount: number, questId?: string) => void;
   redeemXpToWallet: () => void;
   createPost: (content: string, channel: string) => void;
+  echoPost: (postId: string) => void;
   toggleLikePost: (postId: string) => void;
   addComment: (postId: string, text: string) => void;
+  toggleJoinCircle: (name: string) => void;
+  waveCitizen: (id: string, name: string, greeting: string) => void;
+  greetStory: (id: string, name: string, topic: string) => void;
+  voteCulturePoll: (option: string) => void;
+  openChatWithCitizen: (name: string, country: BricsCountry, role: string) => void;
   sendChatMessage: (threadId: string, text: string) => void;
   addToCart: (productId: string) => void;
   updateCartQty: (productId: string, delta: number) => void;
@@ -91,7 +115,7 @@ interface BricsContextValue extends BricsState {
     listingId: string,
     listingTitle: string,
     quantity: number,
-    targetPriceUSD: number,
+    targetPriceLocal: number,
     destination: BricsCountry,
     notes: string
   ) => void;
@@ -100,7 +124,7 @@ interface BricsContextValue extends BricsState {
     category: string;
     moq: number;
     unit: string;
-    unitPriceBase: number;
+    unitPriceLocal: number;
     leadTimeDays: number;
     aiReliabilityScore: number;
   }) => void;
@@ -108,16 +132,20 @@ interface BricsContextValue extends BricsState {
   toggleLessonComplete: (courseId: string, lessonId: string) => void;
   publishCourse: (input: {
     title: string;
-    school: import("@/types/brics").UniversitySchool;
+    school: UniversitySchool;
     credentialType: "Certificate" | "Diploma" | "Digital Degree";
     level: "Beginner" | "Intermediate" | "Advanced";
-    priceUSD: number;
+    priceLocal: number;
     lessons: { title: string; duration: string; aiTakeaway: string }[];
   }) => void;
   expressInvestorInterest: (dealId: string, ticketUSD: number) => void;
   bookLifeServiceWithWallet: (title: string, costBase: number, xpReward?: number) => boolean;
+  toggleWeddingTask: (taskId: string) => void;
   updateCountryPolicy: (country: BricsCountry, patch: Partial<CountryPolicy>) => void;
   setGovDepartment: (dept: GovDepartment) => void;
+  setGovTierAndGrade: (tier: GovTier, grade: GovGrade) => void;
+  publishGovTender: (title: string, agency: string, budgetLocal: number) => void;
+  updateGovClearance: (id: string, status: "Approved" | "Flagged") => void;
   raiseTakedownTicket: (input: {
     postId: string;
     requestingCountry: BricsCountry;
@@ -172,8 +200,71 @@ const INITIAL_TICKETS: TakedownTicket[] = [
   },
 ];
 
+const INITIAL_GOV_TENDERS: GovTender[] = [
+  {
+    id: "ten-1",
+    title: "250MW Solar Microgrid & Battery Storage — Municipal Corridor",
+    agency: "Ministry of New & Renewable Energy",
+    country: "India",
+    budgetBase: 14500000,
+    deadline: "Feb 20, 2027",
+    bidsCount: 14,
+    aiFairnessScore: 96,
+    status: "Open for BricsTrade Bids",
+  },
+  {
+    id: "ten-2",
+    title: "Smart Customs & Cold-Chain Port Digitization",
+    agency: "Maritime Trade Authority",
+    country: "South Africa",
+    budgetBase: 6200000,
+    deadline: "Mar 05, 2027",
+    bidsCount: 9,
+    aiFairnessScore: 94,
+    status: "Open for BricsTrade Bids",
+  },
+];
+
+const INITIAL_GOV_CLEARANCES: GovClearance[] = [
+  {
+    id: "clr-1",
+    type: "Medical e-Visa",
+    applicant: "Thabo Mokoena (South Africa → India)",
+    ref: "BRICS-MED-8841",
+    detail: "Indraprastha Heart & Ortho Institute • Surgery Escrow Verified",
+    aiRisk: "Low Risk (98% Match)",
+    status: "Pending",
+  },
+  {
+    id: "clr-2",
+    type: "B2B Customs Pre-Clearance",
+    applicant: "Shenzhen SolarTech → Pune Hub",
+    ref: "HS-8507-60-IN",
+    detail: "400kW LiFePO4 Battery Packs • Local-Currency Settlement (INR/CNY)",
+    aiRisk: "Low Risk (96% Match)",
+    status: "Pending",
+  },
+  {
+    id: "clr-3",
+    type: "University Credit Equivalence",
+    applicant: "Mariana Silva • BricsLearn Diploma",
+    ref: "EDU-BR-2027-19",
+    detail: "Cross-Border Export & FinTech 24-Credit Recognition",
+    aiRisk: "Verified Faculty",
+    status: "Approved",
+  },
+];
+
+const INITIAL_WEDDING_TASKS = [
+  { id: "w1", label: "Book Heritage Venue & BricsMeet Global Family Live-Stream", done: true },
+  { id: "w2", label: "Source Handloom Attire & Decor on BricsMart", done: false },
+  { id: "w3", label: "Reserve Group BricsFlights for Overseas Guests", done: false },
+  { id: "w4", label: "Activate BricsPay Multi-Currency Gift & Shagun Registry", done: false },
+];
+
 const defaultState: Omit<BricsState, "toastMessage"> = {
   activeSection: "social",
+  deepLink: {},
   currency: "INR",
   role: "Citizen",
   searchQuery: "",
@@ -197,6 +288,15 @@ const defaultState: Omit<BricsState, "toastMessage"> = {
   quests: INITIAL_QUESTS,
   countryPolicies: DEFAULT_COUNTRY_POLICIES,
   takedownTickets: INITIAL_TICKETS,
+  govTenders: INITIAL_GOV_TENDERS,
+  govClearances: INITIAL_GOV_CLEARANCES,
+  weddingTasks: INITIAL_WEDDING_TASKS,
+  circleJoined: {},
+  wavedCitizens: {},
+  greetedStories: {},
+  cultureVote: null,
+  echoedPosts: {},
+  rewardedLessonIds: {},
 };
 
 const BricsContext = createContext<BricsContextValue | null>(null);
@@ -243,6 +343,10 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
 
   const awardXP = (amount: number, questId?: string) => {
     setState((prev) => {
+      if (questId) {
+        const alreadyDone = prev.quests.find((q) => q.id === questId)?.completed;
+        if (alreadyDone) return prev;
+      }
       const quests = questId
         ? prev.quests.map((q) =>
             q.id === questId && !q.completed ? { ...q, completed: true } : q
@@ -257,8 +361,15 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
   };
 
   const redeemXpToWallet = () => {
+    const activeCurr = state.currency;
+    const creditAmount = Number(
+      ((1000 / FX_RATES.INR) * FX_RATES[activeCurr]).toFixed(
+        activeCurr === "INR" || activeCurr === "RUB" ? 0 : 2
+      )
+    );
+    const sym = CURRENCY_SYMBOLS[activeCurr];
     if (state.xp < 500) {
-      showToast("Need at least 500 XP to redeem for ₹1,000 BRICS Credit.");
+      showToast(`Need at least 500 XP to redeem for ${sym}${creditAmount.toLocaleString()} BRICS Credit.`);
       return;
     }
     setState((prev) => ({
@@ -266,26 +377,32 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
       xp: prev.xp - 500,
       walletBalances: {
         ...prev.walletBalances,
-        INR: prev.walletBalances.INR + 1000,
+        [activeCurr]: Number((prev.walletBalances[activeCurr] + creditAmount).toFixed(2)),
       },
       transactions: [
         {
           id: `tx-${Date.now()}`,
           type: "Reward",
-          title: "Redeemed 500 XP → BRICS+ Wallet Credit",
-          amount: 1000,
-          currency: "INR",
+          title: `Redeemed 500 XP → BRICS+ Wallet Credit (${activeCurr})`,
+          amount: creditAmount,
+          currency: activeCurr,
           timestamp: "Just now",
           status: "Completed",
         },
         ...prev.transactions,
       ],
     }));
-    showToast("Redeemed 500 XP for ₹1,000 in your Wallet!");
+    showToast(`Redeemed 500 XP for ${sym}${creditAmount.toLocaleString()} in your Wallet!`);
   };
 
   const setActiveSection = (activeSection: PrimarySection) =>
-    setState((prev) => ({ ...prev, activeSection }));
+    setState((prev) => ({ ...prev, activeSection, deepLink: {} }));
+
+  const navigateTo = (activeSection: PrimarySection, target: DeepLinkTarget = {}) =>
+    setState((prev) => ({ ...prev, activeSection, deepLink: target }));
+
+  const clearDeepLink = () =>
+    setState((prev) => ({ ...prev, deepLink: {} }));
 
   const setCurrency = (currency: CurrencyCode) =>
     setState((prev) => ({ ...prev, currency }));
@@ -299,7 +416,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
       Government: "gov",
     };
     const nextSection = roleDefaultSection[role];
-    setState((prev) => ({ ...prev, role, activeSection: nextSection }));
+    setState((prev) => ({ ...prev, role, activeSection: nextSection, deepLink: {} }));
     showToast(`Switched to ${role} default workspace`);
   };
 
@@ -320,7 +437,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
     const newPost: SocialPost = {
       id: `post-${Date.now()}`,
       author: state.bricsId.fullName,
-      handle: "@aarav_brics",
+      handle: `@${state.bricsId.fullName.toLowerCase().replace(/\s+/g, "_")}`,
       country: state.bricsId.country,
       role: state.role,
       verified: state.bricsId.kycStatus === "Verified",
@@ -338,6 +455,120 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
       xp: prev.xp + 25,
     }));
     showToast("Published to BRICS+ Social Feed (+25 XP)");
+  };
+
+  const echoPost = (postId: string) => {
+    const post = state.posts.find((p) => p.id === postId);
+    if (!post) return;
+    if (state.echoedPosts[postId]) {
+      showToast("You already echoed this moment.");
+      return;
+    }
+    const echoed: SocialPost = {
+      id: `post-echo-${Date.now()}`,
+      author: state.bricsId.fullName,
+      handle: `@${state.bricsId.fullName.toLowerCase().replace(/\s+/g, "_")}`,
+      country: state.bricsId.country,
+      role: state.role,
+      verified: state.bricsId.kycStatus === "Verified",
+      timestamp: "Just now",
+      channel: post.channel,
+      content: `Echoed from ${post.author}: "${post.content.slice(0, 140)}${post.content.length > 140 ? "..." : ""}"`,
+      aiSummary: "Echoed BRICS+ Community Moment",
+      likes: 1,
+      likedByMe: true,
+      comments: [],
+    };
+    setState((prev) => ({
+      ...prev,
+      echoedPosts: { ...prev.echoedPosts, [postId]: true },
+      posts: [echoed, ...prev.posts],
+      xp: prev.xp + 15,
+    }));
+    showToast(`Echoed ${post.author}'s moment to BricsStream (+15 XP)!`);
+  };
+
+  const toggleJoinCircle = (name: string) => {
+    const currentlyIn = Boolean(state.circleJoined[name]);
+    setState((prev) => ({
+      ...prev,
+      circleJoined: { ...prev.circleJoined, [name]: !currentlyIn },
+      xp: prev.xp + (currentlyIn ? 0 : 15),
+    }));
+    showToast(
+      currentlyIn
+        ? `Left ${name}'s BRICS+ Circle`
+        : `Joined ${name}'s BRICS+ Circle (+15 XP)`
+    );
+  };
+
+  const waveCitizen = (id: string, name: string, greeting: string) => {
+    if (state.wavedCitizens[id]) {
+      showToast(`Already connected with ${name}!`);
+      return;
+    }
+    setState((prev) => ({
+      ...prev,
+      wavedCitizens: { ...prev.wavedCitizens, [id]: true },
+      xp: prev.xp + 15,
+    }));
+    showToast(`Sent "${greeting}" to ${name} (+15 XP)`);
+  };
+
+  const greetStory = (id: string, name: string, topic: string) => {
+    const already = Boolean(state.greetedStories[id]);
+    setState((prev) => ({
+      ...prev,
+      greetedStories: { ...prev.greetedStories, [id]: true },
+      xp: prev.xp + (already ? 0 : 10),
+    }));
+    showToast(
+      already
+        ? `Sent warm greeting to ${name} (${topic})!`
+        : `Sent warm greeting to ${name} (${topic}) (+10 XP)!`
+    );
+  };
+
+  const voteCulturePoll = (option: string) => {
+    setState((prev) => ({ ...prev, cultureVote: option }));
+    showToast(`Voted for "${option}"!`);
+  };
+
+  const openChatWithCitizen = (name: string, country: BricsCountry, contactRole: string) => {
+    const existing = state.chats.find(
+      (c) => c.contactName.toLowerCase() === name.toLowerCase()
+    );
+    if (existing) {
+      setState((prev) => ({
+        ...prev,
+        activeSection: "social",
+        deepLink: { socialTab: "chat", selectedChatAuthor: existing.id },
+      }));
+      return;
+    }
+    const newId = `chat-${Date.now()}`;
+    const newThread: ChatThread = {
+      id: newId,
+      contactName: name,
+      contactRole,
+      country,
+      verified: true,
+      unread: 0,
+      messages: [
+        {
+          id: `m-init-${Date.now()}`,
+          sender: "them",
+          text: `Namaste / Hello ${state.bricsId.fullName}! Happy to connect on BricsChat.`,
+          time: "Now",
+        },
+      ],
+    };
+    setState((prev) => ({
+      ...prev,
+      chats: [newThread, ...prev.chats],
+      activeSection: "social",
+      deepLink: { socialTab: "chat", selectedChatAuthor: newId },
+    }));
   };
 
   const updateCountryPolicy = (country: BricsCountry, patch: Partial<CountryPolicy>) => {
@@ -367,6 +598,59 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
     showToast(`Active Government Department: ${dept}`);
   };
 
+  const setGovTierAndGrade = (tier: GovTier, grade: GovGrade) => {
+    setState((prev) => ({
+      ...prev,
+      bricsId: { ...prev.bricsId, govTier: tier, govGrade: grade },
+    }));
+  };
+
+  const publishGovTender = (title: string, agency: string, budgetLocal: number) => {
+    if (!title.trim()) return;
+    const budgetBase = Math.max(1000, Math.round(budgetLocal / FX_RATES[state.currency]));
+    const newTender: GovTender = {
+      id: `ten-${Date.now()}`,
+      title: title.trim(),
+      agency: agency.trim() || "Department of Commerce & DPI",
+      country: state.bricsId.country,
+      budgetBase,
+      deadline: "Mar 30, 2027",
+      bidsCount: 0,
+      aiFairnessScore: 98,
+      status: "Open for BricsTrade Bids",
+    };
+    setState((prev) => ({
+      ...prev,
+      govTenders: [newTender, ...prev.govTenders],
+      xp: prev.xp + 100,
+    }));
+    showToast("Published Official Tender to BricsTrade (+100 XP)");
+  };
+
+  const updateGovClearance = (id: string, status: "Approved" | "Flagged") => {
+    setState((prev) => ({
+      ...prev,
+      govClearances: prev.govClearances.map((c) =>
+        c.id === id ? { ...c, status } : c
+      ),
+      xp: prev.xp + (status === "Approved" ? 40 : 0),
+    }));
+    showToast(
+      status === "Approved"
+        ? "Clearance approved (+40 XP)"
+        : "Clearance flagged for manual audit"
+    );
+  };
+
+  const toggleWeddingTask = (taskId: string) => {
+    setState((prev) => ({
+      ...prev,
+      weddingTasks: prev.weddingTasks.map((t) =>
+        t.id === taskId ? { ...t, done: !t.done } : t
+      ),
+    }));
+  };
+
   const raiseTakedownTicket = (input: {
     postId: string;
     requestingCountry: BricsCountry;
@@ -376,6 +660,18 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
   }) => {
     const post = state.posts.find((p) => p.id === input.postId);
     if (!post || !input.governmentOrderNumber.trim() || !input.reason.trim()) return;
+    const duplicate = state.takedownTickets.find(
+      (t) =>
+        t.postId === post.id &&
+        t.requestingCountry === input.requestingCountry &&
+        t.status !== "Rejected"
+    );
+    if (duplicate) {
+      showToast(
+        `Ticket ${duplicate.ticketNumber} (${duplicate.status}) already exists for this post in ${input.requestingCountry}.`
+      );
+      return;
+    }
     const ticketNum = `TKT-BRICS-2026-${Math.floor(1000 + Math.random() * 9000)}`;
     const dept = state.bricsId.govDepartment ?? "Digital & IT";
     const newTicket: TakedownTicket = {
@@ -507,6 +803,16 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
   };
 
   const checkoutCartWithWallet = () => {
+    const blockedCats =
+      state.countryPolicies[state.bricsId.country]?.blockedProductCategories ?? [];
+    const restrictedItem = state.cart.find((item) => {
+      const prod = RETAIL_PRODUCTS.find((p) => p.id === item.productId);
+      return prod ? blockedCats.includes(prod.category) : false;
+    });
+    if (restrictedItem) {
+      showToast(`Remove restricted product(s) for ${state.bricsId.country} before checkout.`);
+      return false;
+    }
     const totalUSD = state.cart.reduce((sum, item) => {
       const prod = RETAIL_PRODUCTS.find((p) => p.id === item.productId);
       return sum + (prod ? prod.priceUSD * item.quantity : 0);
@@ -546,15 +852,24 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
     listingId: string,
     listingTitle: string,
     quantity: number,
-    targetPriceUSD: number,
+    targetPriceLocal: number,
     destination: BricsCountry,
     notes: string
   ) => {
+    const listing = state.wholesaleListings.find((w) => w.id === listingId);
+    const blockedCats =
+      state.countryPolicies[state.bricsId.country]?.blockedProductCategories ?? [];
+    if (listing && blockedCats.includes(listing.category)) {
+      showToast(`Category "${listing.category}" is restricted in ${state.bricsId.country}.`);
+      return;
+    }
+    const safeQty = listing ? Math.max(listing.moq, quantity) : Math.max(1, quantity);
+    const targetPriceUSD = Number((Math.max(1, targetPriceLocal) / FX_RATES[state.currency]).toFixed(2));
     const newRfq: RFQItem = {
       id: `rfq-${Date.now()}`,
       listingId,
       listingTitle,
-      quantity,
+      quantity: safeQty,
       targetPriceUSD,
       destination,
       notes,
@@ -574,11 +889,14 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
     category: string;
     moq: number;
     unit: string;
-    unitPriceBase: number;
+    unitPriceLocal: number;
     leadTimeDays: number;
     aiReliabilityScore: number;
   }) => {
     if (!input.title.trim()) return;
+    const unitPriceBase = Number(
+      (Math.max(1, input.unitPriceLocal) / FX_RATES[state.currency]).toFixed(2)
+    );
     const newListing: WholesaleListing = {
       id: `b2b-${Date.now()}`,
       title: input.title.trim(),
@@ -590,9 +908,9 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
       moq: input.moq,
       unit: input.unit,
       tiers: [
-        { minQty: input.moq, priceUSD: input.unitPriceBase },
-        { minQty: input.moq * 5, priceUSD: Math.round(input.unitPriceBase * 0.9) },
-        { minQty: input.moq * 20, priceUSD: Math.round(input.unitPriceBase * 0.82) },
+        { minQty: input.moq, priceUSD: unitPriceBase },
+        { minQty: input.moq * 5, priceUSD: Number((unitPriceBase * 0.9).toFixed(2)) },
+        { minQty: input.moq * 20, priceUSD: Number((unitPriceBase * 0.82).toFixed(2)) },
       ],
       leadTimeDays: input.leadTimeDays,
       aiReliabilityScore: input.aiReliabilityScore,
@@ -610,6 +928,12 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
   const enrollCourseWithWallet = (courseId: string) => {
     const course = state.courses.find((c) => c.id === courseId);
     if (!course || course.enrolled) return false;
+    const blockedSchools =
+      state.countryPolicies[state.bricsId.country]?.blockedCourseSchools ?? [];
+    if (blockedSchools.includes(course.school)) {
+      showToast(`"${course.school}" courses are restricted in ${state.bricsId.country}.`);
+      return false;
+    }
     const cost = course.priceUSD * FX_RATES[state.currency];
     if (cost > 0 && state.walletBalances[state.currency] < cost) {
       showToast(`Insufficient ${state.currency} balance in Wallet.`);
@@ -649,6 +973,20 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
   };
 
   const toggleLessonComplete = (courseId: string, lessonId: string) => {
+    const targetCourse = state.courses.find((c) => c.id === courseId);
+    const targetLesson = targetCourse?.lessons.find((l) => l.id === lessonId);
+    if (!targetCourse || !targetLesson) return;
+
+    const blockedSchools =
+      state.countryPolicies[state.bricsId.country]?.blockedCourseSchools ?? [];
+    if (blockedSchools.includes(targetCourse.school)) {
+      showToast(`"${targetCourse.school}" is restricted in ${state.bricsId.country}.`);
+      return;
+    }
+
+    const willComplete = !targetLesson.completed;
+    const shouldAwardXp = willComplete && !state.rewardedLessonIds[lessonId];
+
     setState((prev) => {
       const courses = prev.courses.map((c) => {
         if (c.id !== courseId) return c;
@@ -659,28 +997,43 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
           ),
         };
       });
-      const quests = prev.quests.map((q) =>
-        q.id === "q-4" && !q.completed ? { ...q, completed: true } : q
-      );
+      const quests = shouldAwardXp
+        ? prev.quests.map((q) =>
+            q.id === "q-4" && !q.completed ? { ...q, completed: true } : q
+          )
+        : prev.quests;
       return {
         ...prev,
         courses,
         quests,
-        xp: prev.xp + 120,
+        rewardedLessonIds: shouldAwardXp
+          ? { ...prev.rewardedLessonIds, [lessonId]: true }
+          : prev.rewardedLessonIds,
+        xp: prev.xp + (shouldAwardXp ? 120 : 0),
       };
     });
-    showToast("Lesson progress saved (+120 XP)");
+    showToast(
+      shouldAwardXp
+        ? "Lesson completed! (+120 XP)"
+        : willComplete
+        ? "Lesson marked complete."
+        : "Lesson marked incomplete."
+    );
   };
 
   const publishCourse = (input: {
     title: string;
-    school: import("@/types/brics").UniversitySchool;
+    school: UniversitySchool;
     credentialType: "Certificate" | "Diploma" | "Digital Degree";
     level: "Beginner" | "Intermediate" | "Advanced";
-    priceUSD: number;
+    priceLocal: number;
     lessons: { title: string; duration: string; aiTakeaway: string }[];
   }) => {
     if (!input.title.trim() || input.lessons.length === 0) return;
+    const priceUSD =
+      input.priceLocal <= 0
+        ? 0
+        : Number((input.priceLocal / FX_RATES[state.currency]).toFixed(2));
     const newCourse: Course = {
       id: `course-${Date.now()}`,
       title: input.title.trim(),
@@ -693,7 +1046,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
       isCommunityCreated: true,
       rating: 5.0,
       students: 1,
-      priceUSD: input.priceUSD,
+      priceUSD,
       level: input.level,
       enrolled: true,
       lessons: input.lessons.map((l, idx) => ({
@@ -713,6 +1066,8 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
   };
 
   const expressInvestorInterest = (dealId: string, ticketUSD: number) => {
+    const deal = state.deals.find((d) => d.id === dealId);
+    if (!deal || deal.interestedByMe) return;
     setState((prev) => ({
       ...prev,
       deals: prev.deals.map((d) =>
@@ -764,14 +1119,12 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
   };
 
   const advanceKycStep = () => {
+    if (state.bricsId.kycStatus === "Verified") return;
     setState((prev) => {
-      const nextStep = Math.min(3, prev.bricsId.kycStep + 1) as 1 | 2 | 3;
-      const isVerified = prev.bricsId.kycStep === 3 || nextStep === 3;
-      const quests = isVerified
-        ? prev.quests.map((q) =>
-            q.id === "q-1" && !q.completed ? { ...q, completed: true } : q
-          )
-        : prev.quests;
+      if (prev.bricsId.kycStatus === "Verified") return prev;
+      const quests = prev.quests.map((q) =>
+        q.id === "q-1" && !q.completed ? { ...q, completed: true } : q
+      );
       return {
         ...prev,
         bricsId: {
@@ -782,14 +1135,17 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
           biometricLinked: true,
         },
         quests,
-        xp: prev.xp + (prev.bricsId.kycStatus === "Verified" ? 0 : 250),
+        xp: prev.xp + 250,
       };
     });
     showToast("BricsID Verified! Trust Score boosted to 96 (+250 XP)");
   };
 
   const addFundsToWallet = (amount: number, currency: CurrencyCode) => {
-    if (amount <= 0) return;
+    if (!Number.isFinite(amount) || amount <= 0) {
+      showToast("Enter a valid positive top-up amount.");
+      return;
+    }
     setState((prev) => ({
       ...prev,
       walletBalances: {
@@ -813,7 +1169,14 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
   };
 
   const swapCurrency = (from: CurrencyCode, to: CurrencyCode, amountFrom: number) => {
-    if (from === to || amountFrom <= 0) return;
+    if (from === to) {
+      showToast("Select two different currencies to swap.");
+      return;
+    }
+    if (!Number.isFinite(amountFrom) || amountFrom <= 0) {
+      showToast("Enter a valid positive swap amount.");
+      return;
+    }
     if (state.walletBalances[from] < amountFrom) {
       showToast(`Insufficient ${from} balance to swap.`);
       return;
@@ -848,7 +1211,14 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
   };
 
   const sendP2P = (recipientId: string, amount: number, currency: CurrencyCode) => {
-    if (!recipientId.trim() || amount <= 0) return;
+    if (!recipientId.trim()) {
+      showToast("Enter a valid recipient BricsID or handle.");
+      return;
+    }
+    if (!Number.isFinite(amount) || amount <= 0) {
+      showToast("Enter a valid positive transfer amount.");
+      return;
+    }
     if (state.walletBalances[currency] < amount) {
       showToast(`Insufficient ${currency} balance.`);
       return;
@@ -863,7 +1233,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
         {
           id: `tx-${Date.now()}`,
           type: "Debit",
-          title: `P2P Transfer to ${recipientId}`,
+          title: `P2P Transfer to ${recipientId.trim()}`,
           amount,
           currency,
           timestamp: "Just now",
@@ -873,7 +1243,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
       ],
       xp: prev.xp + 30,
     }));
-    showToast(`Sent ${amount} ${currency} to ${recipientId} (+30 XP)`);
+    showToast(`Sent ${amount} ${currency} to ${recipientId.trim()} (+30 XP)`);
   };
 
   const resetDemo = () => {
@@ -890,6 +1260,8 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
       value={{
         ...state,
         setActiveSection,
+        navigateTo,
+        clearDeepLink,
         setCurrency,
         setRole,
         setSearchQuery,
@@ -900,8 +1272,14 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
         awardXP,
         redeemXpToWallet,
         createPost,
+        echoPost,
         toggleLikePost,
         addComment,
+        toggleJoinCircle,
+        waveCitizen,
+        greetStory,
+        voteCulturePoll,
+        openChatWithCitizen,
         sendChatMessage,
         addToCart,
         updateCartQty,
@@ -913,8 +1291,12 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
         publishCourse,
         expressInvestorInterest,
         bookLifeServiceWithWallet,
+        toggleWeddingTask,
         updateCountryPolicy,
         setGovDepartment,
+        setGovTierAndGrade,
+        publishGovTender,
+        updateGovClearance,
         raiseTakedownTicket,
         reviewTakedownTicket,
         advanceKycStep,

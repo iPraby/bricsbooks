@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from "react";
 import { Sparkles, X, Send, Bot, Cpu, ArrowRight } from "lucide-react";
 import { useBrics } from "@/context/BricsContext";
-import { PrimarySection } from "@/types/brics";
+import { formatMoney } from "@/data/mockData";
+import { CurrencyCode, PrimarySection } from "@/types/brics";
 
 interface AiMessage {
   id: string;
@@ -19,7 +20,7 @@ const SECTION_SUGGESTIONS: Record<PrimarySection, string[]> = {
   ],
   commerce: [
     "Compare B2B battery MOQ & customs duty to India",
-    "Find top-rated Clean Energy products under $200",
+    "Find top-rated Clean Energy products in local currency",
     "Estimate CIF shipping & GST from China to Mumbai",
   ],
   news: [
@@ -57,7 +58,7 @@ const SECTION_SUGGESTIONS: Record<PrimarySection, string[]> = {
 function generateSmartMockResponse(
   prompt: string,
   section: PrimarySection,
-  currency: string,
+  currency: CurrencyCode,
   xp: number
 ): string {
   const lower = prompt.toLowerCase();
@@ -65,7 +66,7 @@ function generateSmartMockResponse(
     return `BricsAI Fact-Check Engine:\n• Claim verified at 91% confidence against 14 primary sources.\n• BRICS+ outlets emphasize settlement speed (<8s) and zero-SWIFT fees.\n• Western outlets highlight liquidity depth & regulatory harmonization timelines.\n• Verdict: Mostly Verified with balanced context.`;
   }
   if (lower.includes("cif") || lower.includes("customs") || lower.includes("moq") || lower.includes("battery")) {
-    return `BricsAI Trade & Customs Advisor:\n• Best Tier: 50+ units at $620/unit (Shenzhen SolarTech, 97% AI Reliability).\n• Estimated Sea-Air Freight to Mumbai: ~14 days, ~$42/unit.\n• Preferential BRICS+ tariff band reduces landed duty by ~4.5%.\n• Tip: Use BricsPay Escrow to hold ${currency} until Bill of Lading verification.`;
+    return `BricsAI Trade & Customs Advisor:\n• Best Tier: 50+ units at ${formatMoney(620, currency)}/unit (Shenzhen SolarTech, 97% AI Reliability).\n• Estimated Sea-Air Freight to Mumbai: ~14 days, ~${formatMoney(42, currency)}/unit.\n• Preferential BRICS+ tariff band reduces landed duty by ~4.5%.\n• Tip: Use BricsPay Escrow to hold ${currency} until Bill of Lading verification.`;
   }
   if (lower.includes("nilepay") || lower.includes("veldgrid") || lower.includes("due") || lower.includes("investor")) {
     return `BricsAI Deal Intelligence:\n• NilePay TradeFactor (Egypt, Series A): 92/100 AI Score — 3.1x YoY growth, <0.8% default rate.\n• VeldGrid Micro-Solar (South Africa, Seed): 88/100 AI Score — 18% hardware cost edge.\n• Recommendation: NilePay offers lower default risk; VeldGrid offers higher early-stage upside.`;
@@ -74,7 +75,7 @@ function generateSmartMockResponse(
     return `Suggested BRICS+ Post:\n"Exploring zero-spread local currency settlement between India, UAE, and Brazil on @Bricsbooks! Looking to connect with verified CleanTech & AgriTech partners. #CrossBorderTrade #BRICSPlus"`;
   }
   if (lower.includes("fx") || lower.includes("swap") || lower.includes("xp") || lower.includes("trust")) {
-    return `BricsAI Wallet & ID Insight:\n• Current XP: ${xp} XP (redeem 500 XP = ₹1,000 Wallet Credit).\n• Zero-Spread Rail: INR → CNY & INR → AED corridors have 0% FX spread today.\n• Completing BricsID Step 3 boosts your Trust Score to 96/100 and unlocks $50k/day B2B escrow.`;
+    return `BricsAI Wallet & ID Insight:\n• Current XP: ${xp} XP (redeem 500 XP = ${formatMoney(1000 / 84.5, currency)} Wallet Credit).\n• Zero-Spread Rail: INR → CNY & INR → AED corridors have 0% FX spread today.\n• Completing BricsID Step 3 boosts your Trust Score to 96/100 and unlocks ${formatMoney(50000, currency)}/day B2B escrow.`;
   }
   return `BricsAI (${section.toUpperCase()} Layer):\nI analyzed your request "${prompt}" across our BRICS+ ecosystem.\n• Live data synced in ${currency}.\n• 3 actionable matches found in ${section} — click any card or use the quick action buttons to execute with BricsID & Wallet.`;
 }

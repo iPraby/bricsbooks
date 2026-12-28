@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ShieldCheck,
   QrCode,
@@ -14,7 +14,13 @@ import {
   Fingerprint,
 } from "lucide-react";
 import { useBrics } from "@/context/BricsContext";
-import { COUNTRY_FLAGS, CURRENCY_SYMBOLS, FX_RATES } from "@/data/mockData";
+import {
+  COUNTRY_FLAGS,
+  CURRENCY_SYMBOLS,
+  FX_RATES,
+  formatGovBricsId,
+  formatMoney,
+} from "@/data/mockData";
 import { CurrencyCode, GovDepartment } from "@/types/brics";
 
 const CURRENCIES: CurrencyCode[] = ["INR", "CNY", "RUB", "BRL", "ZAR", "AED"];
@@ -30,6 +36,7 @@ const GOV_DEPARTMENTS: GovDepartment[] = [
 export function IdentityWalletModule() {
   const {
     role,
+    currency,
     bricsId,
     setGovDepartment,
     advanceKycStep,
@@ -43,10 +50,19 @@ export function IdentityWalletModule() {
     quests,
     redeemXpToWallet,
     setActiveSection,
+    deepLink,
+    clearDeepLink,
     openAiWithPrompt,
   } = useBrics();
 
   const [tab, setTab] = useState<"id" | "wallet" | "gamification">("id");
+
+  useEffect(() => {
+    if (deepLink.identityTab) {
+      setTab(deepLink.identityTab);
+      clearDeepLink();
+    }
+  }, [deepLink, clearDeepLink]);
 
   // Wallet states
   const [swapFrom, setSwapFrom] = useState<CurrencyCode>("INR");
@@ -132,7 +148,12 @@ export function IdentityWalletModule() {
                 </div>
                 <div className="mt-0.5 font-mono text-sm font-bold">
                   {role === "Government"
-                    ? `GOV-IN-FED-${(bricsId.govDepartment ?? "COMM").slice(0, 4).toUpperCase()}-L2-048291-7`
+                    ? formatGovBricsId(
+                        bricsId.country,
+                        bricsId.govTier ?? "FED",
+                        bricsId.govDepartment ?? "Commerce & Customs",
+                        bricsId.govGrade ?? "L2"
+                      )
                     : bricsId.idNumber}
                 </div>
               </div>
@@ -148,7 +169,7 @@ export function IdentityWalletModule() {
                 </div>
                 <div className="mt-0.5 truncate font-mono text-[11px]">
                   {role === "Government"
-                    ? `${bricsId.govDepartment ?? "Commerce & Customs"} (Tier-2)`
+                    ? `${bricsId.govDepartment ?? "Commerce & Customs"} (${bricsId.govTier ?? "FED"} • ${bricsId.govGrade ?? "L2"})`
                     : bricsId.qrHash}
                 </div>
               </div>
@@ -241,7 +262,7 @@ export function IdentityWalletModule() {
               </button>
             ) : (
               <div className="mt-4 rounded-xl bg-emerald-500/15 p-3 text-center text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                Full BricsID Verified! Unlocks $50,000/day B2B Escrow & Investor Deal Rooms.
+                Full BricsID Verified! Unlocks {formatMoney(50000, currency)}/day B2B Escrow & Investor Deal Rooms.
               </div>
             )}
           </div>
@@ -445,7 +466,7 @@ export function IdentityWalletModule() {
               onClick={redeemXpToWallet}
               className="mt-4 w-full rounded-xl bg-amber-500 py-2.5 text-xs font-bold text-slate-950 hover:bg-amber-400"
             >
-              Redeem 500 XP → ₹1,000 Wallet Credit
+              Redeem 500 XP → {formatMoney(1000 / FX_RATES.INR, currency)} Wallet Credit
             </button>
           </div>
 

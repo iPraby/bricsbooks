@@ -121,8 +121,11 @@ export function LifeModule() {
   const {
     currency,
     bookLifeServiceWithWallet,
+    weddingTasks,
+    toggleWeddingTask,
     openAiWithPrompt,
     setActiveSection,
+    navigateTo,
     bricsId,
     showToast,
   } = useBrics();
@@ -175,12 +178,6 @@ export function LifeModule() {
   // Wedding Planner state
   const [weddingTheme, setWeddingTheme] = useState("Royal Jaipur Heritage Wedding (India)");
   const [weddingGuests, setWeddingGuests] = useState(180);
-  const [weddingTasks, setWeddingTasks] = useState([
-    { id: "w1", label: "Book Heritage Venue & BricsMeet Global Family Live-Stream", done: true },
-    { id: "w2", label: "Source Handloom Attire & Decor on BricsMart", done: false },
-    { id: "w3", label: "Reserve Group BricsFlights for Overseas Guests", done: false },
-    { id: "w4", label: "Activate BricsPay Multi-Currency Gift & Shagun Registry", done: false },
-  ]);
 
   const specialties = [
     "All",
@@ -303,7 +300,7 @@ export function LifeModule() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setActiveSection("social")}
+                    onClick={() => navigateTo("social", { socialTab: "live" })}
                     className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-xs font-semibold hover:mod-border"
                   >
                     <Video className="h-3.5 w-3.5" />
@@ -720,7 +717,7 @@ export function LifeModule() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setActiveSection("social")}
+                  onClick={() => navigateTo("social", { socialTab: "live" })}
                   className="rounded-xl border border-[var(--border-subtle)] px-3 py-2 font-semibold hover:mod-border"
                 >
                   Setup BricsMeet Live-Stream
@@ -746,11 +743,7 @@ export function LifeModule() {
                 <button
                   key={task.id}
                   type="button"
-                  onClick={() =>
-                    setWeddingTasks((prev) =>
-                      prev.map((t) => (t.id === task.id ? { ...t, done: !t.done } : t))
-                    )
-                  }
+                  onClick={() => toggleWeddingTask(task.id)}
                   className="flex w-full items-center gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-left font-medium"
                 >
                   {task.done ? (

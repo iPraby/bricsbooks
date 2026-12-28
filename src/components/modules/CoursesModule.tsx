@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   GraduationCap,
   PlayCircle,
@@ -16,7 +16,7 @@ import {
   Globe,
 } from "lucide-react";
 import { useBrics } from "@/context/BricsContext";
-import { COUNTRY_FLAGS, formatMoney } from "@/data/mockData";
+import { COUNTRY_FLAGS, FX_RATES, formatMoney } from "@/data/mockData";
 import { UniversitySchool } from "@/types/brics";
 
 const SCHOOLS: ("All" | UniversitySchool)[] = [
@@ -37,7 +37,9 @@ export function CoursesModule() {
     toggleLessonComplete,
     publishCourse,
     openAiWithPrompt,
-    setActiveSection,
+    navigateTo,
+    deepLink,
+    clearDeepLink,
     bricsId,
     countryPolicies,
     showToast,
@@ -47,12 +49,21 @@ export function CoursesModule() {
   const [schoolFilter, setSchoolFilter] = useState<"All" | UniversitySchool>("All");
   const [selectedCourseId, setSelectedCourseId] = useState(courses[0]?.id ?? "course-1");
 
+  useEffect(() => {
+    if (deepLink.selectedCourseId) {
+      setTab("catalog");
+      setSchoolFilter("All");
+      setSelectedCourseId(deepLink.selectedCourseId);
+      clearDeepLink();
+    }
+  }, [deepLink, clearDeepLink]);
+
   // Open Faculty Studio state
   const [newTitle, setNewTitle] = useState("");
   const [newSchool, setNewSchool] = useState<UniversitySchool>("Trade & FinTech");
   const [newCred, setNewCred] = useState<"Certificate" | "Diploma" | "Digital Degree">("Certificate");
   const [newLevel, setNewLevel] = useState<"Beginner" | "Intermediate" | "Advanced">("Beginner");
-  const [newPriceUSD, setNewPriceUSD] = useState(0);
+  const [newPriceLocal, setNewPriceLocal] = useState(0);
   const [generatedLessons, setGeneratedLessons] = useState<
     { title: string; duration: string; aiTakeaway: string }[]
   >([
@@ -79,7 +90,13 @@ export function CoursesModule() {
   });
 
   const activeCourse =
-    filteredCourses.find((c) => c.id === selectedCourseId) ?? filteredCourses[0] ?? courses[0];
+    filteredCourses.length === 0
+      ? null
+      : filteredCourses.find((c) => c.id === selectedCourseId) ?? filteredCourses[0];
+
+  const isSchoolBlocked = activeCourse
+    ? Boolean(countryPolicies[bricsId.country]?.blockedCourseSchools.includes(activeCourse.school))
+    : false;
 
   const completedCount = activeCourse
     ? activeCourse.lessons.filter((l) => l.completed).length
@@ -173,6 +190,11 @@ export function CoursesModule() {
           <div className="grid gap-5 lg:grid-cols-3">
             {/* Course Catalog */}
             <div className="space-y-3">
+              {filteredCourses.length === 0 && (
+                <div className="brics-card rounded-2xl p-6 text-center text-xs text-[var(--text-secondary)]">
+                  No BricsLearn courses match your current faculty or search filter.
+                </div>
+              )}
               {filteredCourses.map((c) => {
                 const done = c.lessons.filter((l) => l.completed).length;
                 const pct = Math.round((done / c.lessons.length) * 100);
@@ -251,9 +273,7 @@ export function CoursesModule() {
                     </div>
 
                     <div className="flex gap-2">
-                      {countryPolicies[bricsId.country]?.blockedCourseSchools.includes(
-                        activeCourse.school
-                      ) ? (
+                      {isSchoolBlocked ? (
                         <span className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-700 dark:text-rose-300">
                           Restricted in {bricsId.country} by Policy
                         </span>
@@ -293,7 +313,7 @@ export function CoursesModule() {
                         <div className="flex items-center justify-between gap-2">
                           <button
                             type="button"
-                            disabled={!activeCourse.enrolled}
+                            disabled={!activeCourse.enrolled || isSchoolBlocked}
                             onClick={() => toggleLessonComplete(activeCourse.id, lesson.id)}
                             className="flex items-center gap-2.5 text-left text-xs font-semibold disabled:opacity-50"
                           >
@@ -315,7 +335,7 @@ export function CoursesModule() {
                     ))}
                   </div>
 
-                  {progressPct === 100 && (
+                  {progressPct === 100 && !isSchoolBlocked && (
                     <div className="mt-4 flex items-center justify-between rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs">
                       <div className="flex items-center gap-2.5">
                         <Award className="h-6 w-6 text-amber-500" />
@@ -357,7 +377,7 @@ export function CoursesModule() {
                   school: newSchool,
                   credentialType: newCred,
                   level: newLevel,
-                  priceUSD: newPriceUSD,
+                  priceLocal: newPriceLocal,
                   lessons: generatedLessons,
                 });
                 setNewTitle("");
@@ -425,13 +445,13 @@ export function CoursesModule() {
                 </div>
                 <div>
                   <label className="mb-1 block font-semibold">
-                    Course Fee (0 = Free Community Course)
+                    Course Fee in {currency} (0 = Free)
                   </label>
                   <input
                     type="number"
                     min={0}
-                    value={newPriceUSD}
-                    onChange={(e) => setNewPriceUSD(Math.max(0, Number(e.target.value)))}
+                    value={newPriceLocal}
+                    onChange={(e) => setNewPriceLocal(Math.max(0, Number(e.target.value)))}
                     className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
                   />
                 </div>
@@ -552,7 +572,7 @@ export function CoursesModule() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => setActiveSection("social")}
+                    onClick={() => navigateTo("social", { socialTab: "live" })}
                     className="mod-btn inline-flex shrink-0 items-center gap-1 rounded-xl px-3 py-1.5 font-semibold"
                   >
                     <Video className="h-3.5 w-3.5" />

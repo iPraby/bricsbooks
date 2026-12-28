@@ -18,7 +18,7 @@ export function InvestorsModule() {
     currency,
     searchQuery,
     expressInvestorInterest,
-    setActiveSection,
+    navigateTo,
     openAiWithPrompt,
   } = useBrics();
 
@@ -61,6 +61,11 @@ export function InvestorsModule() {
         </div>
       </div>
 
+      {filteredDeals.length === 0 ? (
+        <div className="brics-card rounded-2xl p-6 text-center text-xs text-[var(--text-secondary)]">
+          No BricsVentures deals match your current sector or search filter.
+        </div>
+      ) : (
       <div className="grid gap-4 lg:grid-cols-3">
         {filteredDeals.map((deal) => {
           const pct = Math.min(100, Math.round((deal.committedUSD / deal.askUSD) * 100));
@@ -141,7 +146,7 @@ export function InvestorsModule() {
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={() => setActiveSection("social")}
+                    onClick={() => navigateTo("social", { socialTab: "live" })}
                     className="inline-flex items-center justify-center gap-1 rounded-xl border border-[var(--border-subtle)] py-1.5 text-xs font-semibold hover:mod-border"
                   >
                     <Video className="h-3.5 w-3.5" />
@@ -165,6 +170,7 @@ export function InvestorsModule() {
           );
         })}
       </div>
+      )}
     </div>
   );
 }

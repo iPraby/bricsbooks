@@ -13,8 +13,8 @@ import {
   Stamp,
 } from "lucide-react";
 import { useBrics } from "@/context/BricsContext";
-import { COUNTRY_FLAGS, formatMoney } from "@/data/mockData";
-import { BricsCountry, GovDepartment, UniversitySchool } from "@/types/brics";
+import { COUNTRY_FLAGS, CURRENCY_SYMBOLS, FX_RATES, formatGovBricsId, formatMoney } from "@/data/mockData";
+import { BricsCountry, GovDepartment, GovGrade, GovTier, UniversitySchool } from "@/types/brics";
 
 const GOV_DEPARTMENTS: {
   id: GovDepartment;
@@ -53,15 +53,18 @@ export function GovModule() {
     posts,
     bricsId,
     setGovDepartment,
+    setGovTierAndGrade,
+    govTenders,
+    publishGovTender,
+    govClearances,
+    updateGovClearance,
     countryPolicies,
     updateCountryPolicy,
     takedownTickets,
     raiseTakedownTicket,
     reviewTakedownTicket,
-    setActiveSection,
+    navigateTo,
     openAiWithPrompt,
-    awardXP,
-    showToast,
   } = useBrics();
 
   const [tab, setTab] = useState<"tenders" | "clearances" | "advisories" | "policies">("tenders");
@@ -71,77 +74,21 @@ export function GovModule() {
   const [ticketPolicy, setTicketPolicy] = useState("Unlicensed Commercial Solicitation (Sec 4.2)");
   const [ticketReason, setTicketReason] = useState("");
 
-  // Tenders state
-  const [tenders, setTenders] = useState([
-    {
-      id: "ten-1",
-      title: "250MW Solar Microgrid & Battery Storage — Municipal Corridor",
-      agency: "Ministry of New & Renewable Energy",
-      country: "India" as BricsCountry,
-      budgetBase: 14500000,
-      deadline: "Feb 20, 2027",
-      bidsCount: 14,
-      aiFairnessScore: 96,
-      status: "Open for BricsTrade Bids",
-    },
-    {
-      id: "ten-2",
-      title: "Smart Customs & Cold-Chain Port Digitization",
-      agency: "Maritime Trade Authority",
-      country: "South Africa" as BricsCountry,
-      budgetBase: 6200000,
-      deadline: "Mar 05, 2027",
-      bidsCount: 9,
-      aiFairnessScore: 94,
-      status: "Open for BricsTrade Bids",
-    },
-  ]);
-
   const [newTenderTitle, setNewTenderTitle] = useState("");
   const [newTenderAgency, setNewTenderAgency] = useState("Department of Commerce & DPI");
-  const [newTenderBudget, setNewTenderBudget] = useState(2500000);
-
-  // Clearances (e-Visa & Customs) state
-  const [clearances, setClearances] = useState([
-    {
-      id: "clr-1",
-      type: "Medical e-Visa",
-      applicant: "Thabo Mokoena (South Africa → India)",
-      ref: "BRICS-MED-8841",
-      detail: "Indraprastha Heart & Ortho Institute • Surgery Escrow Verified",
-      aiRisk: "Low Risk (98% Match)",
-      status: "Pending" as "Pending" | "Approved" | "Flagged",
-    },
-    {
-      id: "clr-2",
-      type: "B2B Customs Pre-Clearance",
-      applicant: "Shenzhen SolarTech → Pune Hub",
-      ref: "HS-8507-60-IN",
-      detail: "400kW LiFePO4 Battery Packs • Local-Currency Settlement (INR/CNY)",
-      aiRisk: "Low Risk (96% Match)",
-      status: "Pending" as "Pending" | "Approved" | "Flagged",
-    },
-    {
-      id: "clr-3",
-      type: "University Credit Equivalence",
-      applicant: "Mariana Silva • BricsLearn Diploma",
-      ref: "EDU-BR-2027-19",
-      detail: "Cross-Border Export & FinTech 24-Credit Recognition",
-      aiRisk: "Verified Faculty",
-      status: "Approved" as "Pending" | "Approved" | "Flagged",
-    },
-  ]);
+  const [newTenderBudgetLocal, setNewTenderBudgetLocal] = useState(() =>
+    Math.round(2500000 * FX_RATES[currency])
+  );
 
   // Official Advisory / Townhall state
   const [advisoryText, setAdvisoryText] = useState("");
 
-  const [govTier, setGovTier] = useState<"FED" | "MH" | "KA" | "DL">("FED");
-  const [govGrade, setGovGrade] = useState<"L1" | "L2" | "L3" | "L4">("L2");
-
+  const govTier = bricsId.govTier ?? "FED";
+  const govGrade = bricsId.govGrade ?? "L2";
   const activeDept = bricsId.govDepartment ?? "Commerce & Customs";
   const activeDeptMeta =
     GOV_DEPARTMENTS.find((d) => d.id === activeDept) ?? GOV_DEPARTMENTS[0];
-  const fullGovId = `GOV-IN-${govTier}-${activeDeptMeta.code}-${govGrade}-048291-7`;
+  const fullGovId = formatGovBricsId(bricsId.country, govTier, activeDept, govGrade);
 
   return (
     <div className="space-y-5">
@@ -199,7 +146,7 @@ export function GovModule() {
           <select
             aria-label="Jurisdiction Level"
             value={govTier}
-            onChange={(e) => setGovTier(e.target.value as "FED" | "MH" | "KA" | "DL")}
+            onChange={(e) => setGovTierAndGrade(e.target.value as GovTier, govGrade)}
             className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-semibold outline-none"
           >
             <option value="FED">Level: Federal (FED)</option>
@@ -210,7 +157,7 @@ export function GovModule() {
           <select
             aria-label="Authority Grade"
             value={govGrade}
-            onChange={(e) => setGovGrade(e.target.value as "L1" | "L2" | "L3" | "L4")}
+            onChange={(e) => setGovTierAndGrade(govTier, e.target.value as GovGrade)}
             className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-semibold outline-none"
           >
             <option value="L1">L1 • Desk Reviewer</option>
@@ -237,7 +184,7 @@ export function GovModule() {
       {tab === "tenders" && (
         <div className="grid gap-5 lg:grid-cols-3">
           <div className="space-y-4 lg:col-span-2">
-            {tenders.map((ten) => (
+            {govTenders.map((ten) => (
               <div key={ten.id} className="brics-card rounded-2xl p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="rounded-lg bg-[var(--bg-elevated)] px-2.5 py-0.5 font-semibold">
@@ -283,24 +230,8 @@ export function GovModule() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (!newTenderTitle.trim()) return;
-                setTenders((prev) => [
-                  {
-                    id: `ten-${Date.now()}`,
-                    title: newTenderTitle.trim(),
-                    agency: newTenderAgency,
-                    country: "India",
-                    budgetBase: newTenderBudget,
-                    deadline: "Mar 30, 2027",
-                    bidsCount: 0,
-                    aiFairnessScore: 98,
-                    status: "Open for BricsTrade Bids",
-                  },
-                  ...prev,
-                ]);
+                publishGovTender(newTenderTitle, newTenderAgency, newTenderBudgetLocal);
                 setNewTenderTitle("");
-                awardXP(100);
-                showToast("Published Official Tender to BricsTrade (+100 XP)");
               }}
               className="mt-3 space-y-3 text-xs"
             >
@@ -325,12 +256,14 @@ export function GovModule() {
                 />
               </div>
               <div>
-                <label className="mb-1 block font-semibold">Allocated Budget (Base)</label>
+                <label className="mb-1 block font-semibold">
+                  Allocated Budget ({CURRENCY_SYMBOLS[currency]} {currency})
+                </label>
                 <input
                   type="number"
                   min={10000}
-                  value={newTenderBudget}
-                  onChange={(e) => setNewTenderBudget(Number(e.target.value))}
+                  value={newTenderBudgetLocal}
+                  onChange={(e) => setNewTenderBudgetLocal(Number(e.target.value))}
                   className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
                 />
               </div>
@@ -345,7 +278,7 @@ export function GovModule() {
       {/* TAB 2: VISA, CUSTOMS & COMPLIANCE APPROVALS */}
       {tab === "clearances" && (
         <div className="space-y-3">
-          {clearances.map((clr) => (
+          {govClearances.map((clr) => (
             <div
               key={clr.id}
               className="brics-card flex flex-wrap items-center justify-between gap-4 rounded-2xl p-4"
@@ -367,13 +300,7 @@ export function GovModule() {
                   <>
                     <button
                       type="button"
-                      onClick={() => {
-                        setClearances((prev) =>
-                          prev.map((c) => (c.id === clr.id ? { ...c, status: "Approved" } : c))
-                        );
-                        awardXP(40);
-                        showToast(`Approved ${clr.ref} (+40 XP)`);
-                      }}
+                      onClick={() => updateGovClearance(clr.id, "Approved")}
                       className="mod-btn inline-flex items-center gap-1 rounded-xl px-3 py-2 font-semibold"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
@@ -381,12 +308,7 @@ export function GovModule() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        setClearances((prev) =>
-                          prev.map((c) => (c.id === clr.id ? { ...c, status: "Flagged" } : c))
-                        );
-                        showToast(`Flagged ${clr.ref} for manual audit`);
-                      }}
+                      onClick={() => updateGovClearance(clr.id, "Flagged")}
                       className="inline-flex items-center gap-1 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 font-semibold text-amber-700 dark:text-amber-300"
                     >
                       <AlertTriangle className="h-3.5 w-3.5" />
@@ -453,7 +375,7 @@ export function GovModule() {
               </p>
               <button
                 type="button"
-                onClick={() => setActiveSection("social")}
+                onClick={() => navigateTo("social", { socialTab: "live" })}
                 className="mod-btn mt-3 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-semibold"
               >
                 <Video className="h-4 w-4" />

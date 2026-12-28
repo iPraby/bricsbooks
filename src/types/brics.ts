@@ -32,6 +32,39 @@ export type GovDepartment =
   | "Finance & Central Bank"
   | "External Affairs & Visas";
 
+export type GovTier = "FED" | "MH" | "KA" | "DL";
+export type GovGrade = "L1" | "L2" | "L3" | "L4";
+
+export interface GovTender {
+  id: string;
+  title: string;
+  agency: string;
+  country: BricsCountry;
+  budgetBase: number;
+  deadline: string;
+  bidsCount: number;
+  aiFairnessScore: number;
+  status: string;
+}
+
+export interface GovClearance {
+  id: string;
+  type: string;
+  applicant: string;
+  ref: string;
+  detail: string;
+  aiRisk: string;
+  status: "Pending" | "Approved" | "Flagged";
+}
+
+export interface DeepLinkTarget {
+  socialTab?: "feed" | "creators" | "live" | "chat";
+  identityTab?: "id" | "wallet" | "gamification";
+  selectedCourseId?: string;
+  selectedChatAuthor?: string;
+  selectedRoomId?: string;
+}
+
 export interface BricsIDProfile {
   idNumber: string;
   fullName: string;
@@ -43,6 +76,8 @@ export interface BricsIDProfile {
   issuedAt: string;
   qrHash: string;
   govDepartment?: GovDepartment;
+  govTier?: GovTier;
+  govGrade?: GovGrade;
 }
 
 export interface SocialComment {

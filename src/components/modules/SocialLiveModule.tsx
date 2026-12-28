@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Heart,
   MessageCircle,
@@ -133,8 +133,18 @@ export function SocialLiveModule() {
   const {
     posts,
     createPost,
+    echoPost,
     toggleLikePost,
     addComment,
+    toggleJoinCircle,
+    waveCitizen,
+    greetStory,
+    voteCulturePoll,
+    openChatWithCitizen,
+    circleJoined,
+    wavedCitizens,
+    cultureVote,
+    echoedPosts,
     liveRooms,
     chats,
     sendChatMessage,
@@ -143,7 +153,9 @@ export function SocialLiveModule() {
     addToCart,
     bookLifeServiceWithWallet,
     openAiWithPrompt,
-    setActiveSection,
+    navigateTo,
+    deepLink,
+    clearDeepLink,
     bricsId,
     takedownTickets,
     showToast,
@@ -152,8 +164,6 @@ export function SocialLiveModule() {
   const [tab, setTab] = useState<"feed" | "creators" | "live" | "chat">("feed");
   const [selectedCitizenName, setSelectedCitizenName] = useState<string | null>(null);
   const [spaceTab, setSpaceTab] = useState<"moments" | "roots" | "circle">("moments");
-  const [circleJoined, setCircleJoined] = useState<Record<string, boolean>>({});
-  const [echoedPosts, setEchoedPosts] = useState<Record<string, boolean>>({});
   const [expandedTicketId, setExpandedTicketId] = useState<string | null>(null);
   const [creatorFormat, setCreatorFormat] = useState<"All" | "Short Reel" | "Video" | "Micro-Thread">("All");
   const [channelFilter, setChannelFilter] = useState<string>("All");
@@ -171,17 +181,28 @@ export function SocialLiveModule() {
   const [handRaised, setHandRaised] = useState(false);
   const [recording, setRecording] = useState(false);
   const [liveChatInput, setLiveChatInput] = useState("");
-  const [liveMessages, setLiveMessages] = useState([
-    { id: "lm-1", sender: "Wei Chen", text: "Welcome everyone! Sharing Shenzhen factory Q4 specs." },
-    { id: "lm-2", sender: "Elena Volkov", text: "Customs pre-clearance PDF uploaded to Deal Room." },
-  ]);
+  const [liveMessagesByRoom, setLiveMessagesByRoom] = useState<
+    Record<string, { id: string; sender: string; text: string }[]>
+  >({
+    "room-1": [
+      { id: "lm-1", sender: "Wei Chen", text: "Welcome everyone! Sharing Shenzhen factory Q4 specs." },
+      { id: "lm-2", sender: "Elena Volkov", text: "Customs pre-clearance PDF uploaded to Deal Room." },
+    ],
+  });
 
   // Unified chat controls
   const [activeChatId, setActiveChatId] = useState(chats[0]?.id ?? "chat-1");
   const [chatInput, setChatInput] = useState("");
 
-  const [wavedCitizens, setWavedCitizens] = useState<Record<string, boolean>>({});
-  const [cultureVote, setCultureVote] = useState<string | null>(null);
+  useEffect(() => {
+    if (deepLink.socialTab) {
+      setSelectedCitizenName(null);
+      setTab(deepLink.socialTab);
+      if (deepLink.selectedRoomId) setActiveRoomId(deepLink.selectedRoomId);
+      if (deepLink.selectedChatAuthor) setActiveChatId(deepLink.selectedChatAuthor);
+      clearDeepLink();
+    }
+  }, [deepLink, clearDeepLink]);
 
   const openCitizenSpace = (name: string) => {
     setSelectedCitizenName(name);
@@ -191,6 +212,7 @@ export function SocialLiveModule() {
 
   const activeRoom = liveRooms.find((r) => r.id === activeRoomId) ?? liveRooms[0];
   const activeChat = chats.find((c) => c.id === activeChatId) ?? chats[0];
+  const currentRoomMessages = liveMessagesByRoom[activeRoom?.id ?? "room-1"] ?? [];
 
   const channels = ["All", "#CulturalExchange", "#CrossBorderTrade", "#AgriTech", "#BRICSFounders"];
   const filteredPosts = posts.filter((p) => {
@@ -325,17 +347,7 @@ export function SocialLiveModule() {
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
-                        onClick={() => {
-                          setCircleJoined((prev) => ({
-                            ...prev,
-                            [profile.name]: !prev[profile.name],
-                          }));
-                          showToast(
-                            inCircle
-                              ? `Left ${profile.name}'s BRICS+ Circle`
-                              : `Joined ${profile.name}'s BRICS+ Circle (+15 XP)`
-                          );
-                        }}
+                        onClick={() => toggleJoinCircle(profile.name)}
                         className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold ${
                           inCircle ? "mod-soft mod-border border" : "mod-btn"
                         }`}
@@ -354,10 +366,9 @@ export function SocialLiveModule() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          setSelectedCitizenName(null);
-                          setTab("chat");
-                        }}
+                        onClick={() =>
+                          openChatWithCitizen(profile.name, profile.country, profile.role)
+                        }
                         className="rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-xs font-semibold hover:mod-border"
                       >
                         BricsChat
@@ -435,27 +446,50 @@ export function SocialLiveModule() {
                     No moments shared yet by {profile.name}.
                   </div>
                 ) : (
-                  citizenPosts.map((post) => (
-                    <article key={post.id} className="brics-card rounded-2xl p-4">
-                      <div className="text-xs text-[var(--text-secondary)]">
-                        {post.timestamp} • <span className="mod-text">{post.channel}</span>
-                      </div>
-                      <p className="mt-2 text-sm leading-relaxed">{post.content}</p>
-                      <div className="mt-3 flex items-center gap-4 border-t border-[var(--border-subtle)] pt-2.5 text-xs text-[var(--text-secondary)]">
-                        <button
-                          type="button"
-                          onClick={() => toggleLikePost(post.id)}
-                          className={`inline-flex items-center gap-1 font-medium ${
-                            post.likedByMe ? "text-rose-500" : ""
-                          }`}
+                  citizenPosts.map((post) => {
+                    const executedTicket = takedownTickets.find(
+                      (t) =>
+                        t.postId === post.id &&
+                        t.requestingCountry === bricsId.country &&
+                        t.status === "Executed"
+                    );
+                    if (executedTicket) {
+                      return (
+                        <article
+                          key={post.id}
+                          className="rounded-2xl border border-rose-500/35 bg-rose-500/10 p-4 text-xs"
                         >
-                          <Heart className={`h-4 w-4 ${post.likedByMe ? "fill-current" : ""}`} />
-                          <span>Appreciate ({post.likes})</span>
-                        </button>
-                        <span>{post.comments.length} Discussions</span>
-                      </div>
-                    </article>
-                  ))
+                          <div className="font-bold text-rose-700 dark:text-rose-300">
+                            Taken down by {executedTicket.reviewedByEntity} ({executedTicket.ticketNumber})
+                          </div>
+                          <p className="mt-1 text-[var(--text-secondary)]">
+                            Order: {executedTicket.governmentOrderNumber} • {executedTicket.policyViolated}
+                          </p>
+                        </article>
+                      );
+                    }
+                    return (
+                      <article key={post.id} className="brics-card rounded-2xl p-4">
+                        <div className="text-xs text-[var(--text-secondary)]">
+                          {post.timestamp} • <span className="mod-text">{post.channel}</span>
+                        </div>
+                        <p className="mt-2 text-sm leading-relaxed">{post.content}</p>
+                        <div className="mt-3 flex items-center gap-4 border-t border-[var(--border-subtle)] pt-2.5 text-xs text-[var(--text-secondary)]">
+                          <button
+                            type="button"
+                            onClick={() => toggleLikePost(post.id)}
+                            className={`inline-flex items-center gap-1 font-medium ${
+                              post.likedByMe ? "text-rose-500" : ""
+                            }`}
+                          >
+                            <Heart className={`h-4 w-4 ${post.likedByMe ? "fill-current" : ""}`} />
+                            <span>Appreciate ({post.likes})</span>
+                          </button>
+                          <span>{post.comments.length} Discussions</span>
+                        </div>
+                      </article>
+                    );
+                  })
                 )}
               </div>
             )}
@@ -533,7 +567,7 @@ export function SocialLiveModule() {
                   <button
                     key={st.id}
                     type="button"
-                    onClick={() => showToast(`Sent warm greeting to ${st.name} (${st.topic})!`)}
+                    onClick={() => greetStory(st.id, st.name, st.topic)}
                     className="flex shrink-0 flex-col items-center gap-1 text-center"
                   >
                     <div className="rounded-full bg-gradient-to-tr from-amber-500 via-rose-500 to-sky-500 p-0.5">
@@ -795,7 +829,9 @@ export function SocialLiveModule() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => setActiveSection("courses")}
+                        onClick={() =>
+                          navigateTo("courses", { selectedCourseId: attachedCourse.id })
+                        }
                         className="inline-flex items-center gap-1.5 rounded-xl border mod-border px-3 py-1.5 text-xs font-semibold mod-text hover:mod-soft dark:text-teal-400"
                       >
                         <GraduationCap className="h-3.5 w-3.5" />
@@ -822,11 +858,7 @@ export function SocialLiveModule() {
                     </span>
                     <button
                       type="button"
-                      onClick={() => {
-                        setEchoedPosts((prev) => ({ ...prev, [post.id]: true }));
-                        createPost(`Echoed from ${post.author}: "${post.content.slice(0, 120)}..."`, post.channel);
-                        showToast(`Echoed ${post.author}'s moment to BricsStream!`);
-                      }}
+                      onClick={() => echoPost(post.id)}
                       className={`inline-flex items-center gap-1.5 font-medium ${
                         echoedPosts[post.id] ? "mod-text" : "hover:text-[var(--text-primary)]"
                       }`}
@@ -888,6 +920,11 @@ export function SocialLiveModule() {
                 </article>
               );
             })}
+            {filteredPosts.length === 0 && (
+              <div className="brics-card rounded-2xl p-6 text-center text-xs text-[var(--text-secondary)]">
+                No BricsStream posts match your current channel or search filter.
+              </div>
+            )}
           </div>
 
           {/* Right Rail: Citizens Online, Culture Poll & Live Rooms */}
@@ -920,10 +957,7 @@ export function SocialLiveModule() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        setWavedCitizens((p) => ({ ...p, [cit.id]: true }));
-                        showToast(`Sent "${cit.greeting}" to ${cit.name} (+15 XP)`);
-                      }}
+                      onClick={() => waveCitizen(cit.id, cit.name, cit.greeting)}
                       className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
                         wavedCitizens[cit.id] ? "mod-soft" : "mod-btn"
                       }`}
@@ -950,10 +984,7 @@ export function SocialLiveModule() {
                   <button
                     key={opt}
                     type="button"
-                    onClick={() => {
-                      setCultureVote(opt);
-                      showToast(`Voted for "${opt}"!`);
-                    }}
+                    onClick={() => voteCulturePoll(opt)}
                     className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left font-medium transition ${
                       cultureVote === opt
                         ? "mod-border mod-soft font-semibold"
@@ -1053,7 +1084,7 @@ export function SocialLiveModule() {
               ) : (
                 <div className="grid grid-cols-2 gap-3">
                   {activeRoom.participants.map((p) => {
-                    const isMe = p.name === "Aarav Sharma";
+                    const isMe = p.name === bricsId.fullName;
                     const muted = isMe ? !micOn : p.muted;
                     const raised = isMe ? handRaised : p.handRaised;
                     return (
@@ -1183,21 +1214,32 @@ export function SocialLiveModule() {
               <div className="flex flex-1 flex-col border-t border-[var(--border-subtle)] pt-3">
                 <div className="mb-2 text-xs font-bold">Live Room Chat</div>
                 <div className="flex-1 space-y-2 overflow-y-auto text-xs">
-                  {liveMessages.map((m) => (
-                    <div key={m.id} className="rounded-lg bg-[var(--bg-elevated)] px-2.5 py-1.5">
-                      <span className="font-semibold">{m.sender}: </span>
-                      <span>{m.text}</span>
+                  {currentRoomMessages.length === 0 ? (
+                    <div className="text-[11px] text-[var(--text-secondary)]">
+                      No messages yet in this room. Say hello!
                     </div>
-                  ))}
+                  ) : (
+                    currentRoomMessages.map((m) => (
+                      <div key={m.id} className="rounded-lg bg-[var(--bg-elevated)] px-2.5 py-1.5">
+                        <span className="font-semibold">{m.sender}: </span>
+                        <span>{m.text}</span>
+                      </div>
+                    ))
+                  )}
                 </div>
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
                     if (!liveChatInput.trim()) return;
-                    setLiveMessages((prev) => [
+                    const roomId = activeRoom.id;
+                    const senderName = `${bricsId.fullName.split(" ")[0]} (You)`;
+                    setLiveMessagesByRoom((prev) => ({
                       ...prev,
-                      { id: `lm-${Date.now()}`, sender: "Aarav (You)", text: liveChatInput.trim() },
-                    ]);
+                      [roomId]: [
+                        ...(prev[roomId] ?? []),
+                        { id: `lm-${Date.now()}`, sender: senderName, text: liveChatInput.trim() },
+                      ],
+                    }));
                     setLiveChatInput("");
                   }}
                   className="mt-2 flex gap-2"

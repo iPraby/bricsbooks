@@ -112,6 +112,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const {
     activeSection,
     setActiveSection,
+    navigateTo,
     currency,
     setCurrency,
     role,
@@ -122,6 +123,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     xp,
     streakDays,
     bricsId,
+    countryPolicies,
     walletBalances,
     cart,
     updateCartQty,
@@ -253,7 +255,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {/* Gamification XP Pill */}
             <button
               type="button"
-              onClick={() => setActiveSection("identity")}
+              onClick={() => navigateTo("identity", { identityTab: "gamification" })}
               title="Gamification Level & Quests"
               className="hidden items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-medium hover:border-amber-500 lg:inline-flex"
             >
@@ -267,7 +269,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {/* Wallet Pill */}
             <button
               type="button"
-              onClick={() => setActiveSection("identity")}
+              onClick={() => navigateTo("identity", { identityTab: "wallet" })}
               className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-semibold hover:border-teal-600"
             >
               <Wallet className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
@@ -308,7 +310,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {/* BricsID Status */}
             <button
               type="button"
-              onClick={() => setActiveSection("identity")}
+              onClick={() => navigateTo("identity", { identityTab: "id" })}
               className={`hidden items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold xl:inline-flex ${
                 bricsId.kycStatus === "Verified"
                   ? "bg-emerald-600/15 text-emerald-700 dark:text-emerald-400"
@@ -371,7 +373,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             Investor: ["investors", "news", "social", "identity"],
             Government: ["gov", "news", "commerce", "social", "identity"],
           };
-          const allowed = ROLE_SECTIONS[role];
+          const baseAllowed = ROLE_SECTIONS[role];
+          const allowed = baseAllowed.includes(activeSection)
+            ? baseAllowed
+            : [...baseAllowed, activeSection];
           const visibleNavItems = allowed
             .map((id) => NAV_ITEMS.find((n) => n.id === id)!)
             .filter(Boolean);
@@ -561,16 +566,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             cart.map((item) => {
               const prod = RETAIL_PRODUCTS.find((p) => p.id === item.productId);
               if (!prod) return null;
+              const isRestricted = countryPolicies[
+                bricsId.country
+              ]?.blockedProductCategories.includes(prod.category);
               return (
                 <div
                   key={item.productId}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] p-3"
+                  className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${
+                    isRestricted
+                      ? "border-rose-500/40 bg-rose-500/10"
+                      : "border-[var(--border-subtle)]"
+                  }`}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold">{prod.title}</div>
                     <div className="text-xs text-[var(--text-secondary)]">
                       {formatMoney(prod.priceUSD, currency)} each
                     </div>
+                    {isRestricted && (
+                      <div className="mt-0.5 text-[11px] font-bold text-rose-600 dark:text-rose-400">
+                        Restricted in {bricsId.country} — remove to checkout
+                      </div>
+                    )}
                   </div>
                   <div className="flex items-center gap-1.5">
                     <button
@@ -602,25 +619,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })
           )}
         </div>
-        {cart.length > 0 && (
-          <div className="border-t border-[var(--border-subtle)] p-5">
-            <div className="mb-3 flex items-center justify-between text-sm font-bold">
-              <span>Total (Wallet Pay)</span>
-              <span>{formatMoney(cartTotalUSD, currency)}</span>
+        {cart.length > 0 && (() => {
+          const hasRestricted = cart.some((item) => {
+            const prod = RETAIL_PRODUCTS.find((p) => p.id === item.productId);
+            return prod
+              ? countryPolicies[bricsId.country]?.blockedProductCategories.includes(
+                  prod.category
+                )
+              : false;
+          });
+          return (
+            <div className="border-t border-[var(--border-subtle)] p-5">
+              <div className="mb-3 flex items-center justify-between text-sm font-bold">
+                <span>Total (Wallet Pay)</span>
+                <span>{formatMoney(cartTotalUSD, currency)}</span>
+              </div>
+              <button
+                type="button"
+                disabled={hasRestricted}
+                onClick={() => {
+                  if (checkoutCartWithWallet()) {
+                    cartDialogRef.current?.close();
+                  }
+                }}
+                className="w-full rounded-xl bg-teal-600 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {hasRestricted
+                  ? `Remove Restricted Item(s) for ${bricsId.country}`
+                  : "Pay Instantly with BricsPay Wallet"}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                if (checkoutCartWithWallet()) {
-                  cartDialogRef.current?.close();
-                }
-              }}
-              className="w-full rounded-xl bg-teal-600 py-2.5 text-sm font-semibold text-white hover:bg-teal-700"
-            >
-              Pay Instantly with BricsPay Wallet
-            </button>
-          </div>
-        )}
+          );
+        })()}
       </dialog>
 
       {/* Settings Dialog */}

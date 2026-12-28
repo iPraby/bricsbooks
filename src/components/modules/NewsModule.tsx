@@ -13,7 +13,7 @@ import {
 import { useBrics } from "@/context/BricsContext";
 
 export function NewsModule() {
-  const { news, searchQuery, awardXP, openAiWithPrompt, showToast } = useBrics();
+  const { news, quests, searchQuery, awardXP, openAiWithPrompt, showToast } = useBrics();
   const [catFilter, setCatFilter] = useState("All");
   const [claimInput, setClaimInput] = useState("");
   const [customCheckResult, setCustomCheckResult] = useState<{
@@ -23,6 +23,7 @@ export function NewsModule() {
     note: string;
   } | null>(null);
 
+  const q2Done = quests.find((q) => q.id === "q-2")?.completed ?? false;
   const categories = ["All", "Trade & Economy", "Energy & Infra", "Tech & AI"];
 
   const filteredNews = news.filter((n) => {
@@ -44,7 +45,7 @@ export function NewsModule() {
       note: "Cross-checked across 12 BRICS+ & global wire sources. Core metric aligns with official trade releases; regional framing differs on timeline.",
     });
     awardXP(100, "q-2");
-    showToast("AI Fact-Check complete! (+100 XP)");
+    showToast(q2Done ? "AI Fact-Check complete!" : "AI Fact-Check complete! (+100 XP)");
     setClaimInput("");
   };
 
@@ -91,7 +92,7 @@ export function NewsModule() {
             className="inline-flex items-center gap-1.5 rounded-xl mod-bar px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700"
           >
             <Sparkles className="h-3.5 w-3.5" />
-            <span>Verify Claim (+100 XP)</span>
+            <span>{q2Done ? "Verify Claim" : "Verify Claim (+100 XP)"}</span>
           </button>
         </form>
 
@@ -110,6 +111,11 @@ export function NewsModule() {
       <div className="grid gap-5 lg:grid-cols-3">
         {/* Stories */}
         <div className="space-y-4 lg:col-span-2">
+          {filteredNews.length === 0 && (
+            <div className="brics-card rounded-2xl p-6 text-center text-xs text-[var(--text-secondary)]">
+              No BricsPulse articles match your current category or search filter.
+            </div>
+          )}
           {filteredNews.map((article) => (
             <article
               key={article.id}
@@ -160,21 +166,21 @@ export function NewsModule() {
                     style={{ width: `${article.leaning.left}%` }}
                     title={`Left ${article.leaning.left}%`}
                   >
-                    L {article.leaning.left}%
+                    {article.leaning.left >= 14 ? `L ${article.leaning.left}%` : ""}
                   </div>
                   <div
                     className="flex items-center justify-center bg-slate-500"
                     style={{ width: `${article.leaning.center}%` }}
                     title={`Center ${article.leaning.center}%`}
                   >
-                    C {article.leaning.center}%
+                    {article.leaning.center >= 14 ? `C ${article.leaning.center}%` : ""}
                   </div>
                   <div
                     className="flex items-center justify-center bg-rose-600"
                     style={{ width: `${article.leaning.right}%` }}
                     title={`Right ${article.leaning.right}%`}
                   >
-                    R {article.leaning.right}%
+                    {article.leaning.right >= 14 ? `R ${article.leaning.right}%` : ""}
                   </div>
                 </div>
 
@@ -217,7 +223,9 @@ export function NewsModule() {
                   className="inline-flex items-center gap-1.5 text-xs font-semibold mod-text hover:underline dark:text-teal-400"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
-                  <span>Deep-Dive Bias Comparison (+100 XP)</span>
+                  <span>
+                    {q2Done ? "Deep-Dive Bias Comparison" : "Deep-Dive Bias Comparison (+100 XP)"}
+                  </span>
                 </button>
               </div>
             </article>

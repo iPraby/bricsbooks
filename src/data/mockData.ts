@@ -5,6 +5,7 @@ import {
   Course,
   CurrencyCode,
   GamificationQuest,
+  GovDepartment,
   InvestorDeal,
   LiveRoom,
   NewsArticle,
@@ -45,6 +46,39 @@ export const COUNTRY_FLAGS: Record<BricsCountry, string> = {
   "Saudi Arabia": "🇸🇦",
 };
 
+export const COUNTRY_CODES: Record<BricsCountry, string> = {
+  India: "IN",
+  China: "CN",
+  Russia: "RU",
+  Brazil: "BR",
+  "South Africa": "ZA",
+  UAE: "AE",
+  Egypt: "EG",
+  Ethiopia: "ET",
+  Iran: "IR",
+  "Saudi Arabia": "SA",
+};
+
+export const GOV_DEPARTMENT_CODES: Record<GovDepartment, string> = {
+  "Commerce & Customs": "COMM",
+  "Health & Medical": "HLTH",
+  "Education & Skills": "EDUC",
+  "Digital & IT": "DGIT",
+  "Finance & Central Bank": "FINC",
+  "External Affairs & Visas": "EXAF",
+};
+
+export function formatGovBricsId(
+  country: BricsCountry,
+  tier: "FED" | "MH" | "KA" | "DL" = "FED",
+  dept: GovDepartment = "Commerce & Customs",
+  grade: "L1" | "L2" | "L3" | "L4" = "L2"
+): string {
+  const cc = COUNTRY_CODES[country] ?? "IN";
+  const deptCode = GOV_DEPARTMENT_CODES[dept] ?? "COMM";
+  return `GOV-${cc}-${tier}-${deptCode}-${grade}-048291-7`;
+}
+
 export function formatMoney(amountBase: number, currency: CurrencyCode): string {
   const converted = amountBase * FX_RATES[currency];
   const sym = CURRENCY_SYMBOLS[currency];
@@ -68,6 +102,8 @@ export const INITIAL_BRICS_ID: BricsIDProfile = {
   issuedAt: "2026-04-12",
   qrHash: "did:brics:in:8842991042f9a1c",
   govDepartment: "Commerce & Customs",
+  govTier: "FED",
+  govGrade: "L2",
 };
 
 export const INITIAL_WALLET_BALANCES: Record<CurrencyCode, number> = {
@@ -728,7 +764,7 @@ export const INITIAL_QUESTS: GamificationQuest[] = [
   {
     id: "q-4",
     title: "Complete a Course Lesson",
-    description: "Finish any lesson in Bricsbooks Academy to earn XP toward your certificate",
+    description: "Finish any lesson in BricsLearn to earn XP toward your certificate",
     xpReward: 120,
     completed: false,
     module: "courses",
