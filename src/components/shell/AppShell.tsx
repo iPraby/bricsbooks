@@ -238,7 +238,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setActiveSection("identity")}
-              className="hidden items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-semibold hover:border-teal-600 sm:inline-flex"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-semibold hover:border-teal-600"
             >
               <Wallet className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
               <span>
@@ -388,7 +388,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </aside>
 
         {/* Active Module Content (Middle + Right Side) */}
-        <main className="mod-workspace min-w-0 flex-1 rounded-3xl p-4 sm:p-5">{children}</main>
+        <main className="mod-workspace min-w-0 flex-1 overflow-x-hidden rounded-3xl p-3 sm:p-5">
+          {children}
+        </main>
       </div>
 
       {/* Mobile Bottom Nav */}
@@ -404,12 +406,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               key={item.id}
               type="button"
               onClick={() => setActiveSection(item.id)}
-              className={`flex flex-col items-center gap-0.5 rounded-xl py-1 text-[10px] font-medium ${
-                active ? "text-teal-600 dark:text-teal-400" : "text-[var(--text-secondary)]"
+              className={`flex flex-col items-center gap-0.5 rounded-xl py-1 text-[10px] ${
+                active ? `${item.iconColor} font-bold` : "font-medium text-[var(--text-secondary)]"
               }`}
             >
               <Icon className="h-4 w-4" />
-              <span className="truncate">{item.label.split(" ")[0]}</span>
+              <span className="max-w-full truncate px-0.5">{item.label.split(" ")[0]}</span>
             </button>
           );
         })}

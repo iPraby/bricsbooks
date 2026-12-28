@@ -122,11 +122,11 @@ export function CoursesModule() {
           </p>
         </div>
 
-        <div className="flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-xs font-semibold">
+        <div className="grid w-full grid-cols-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-[11px] font-semibold sm:flex sm:w-auto sm:text-xs">
           {[
-            { id: "catalog" as const, label: "University Catalog", icon: BookOpen },
-            { id: "studio" as const, label: "Teach / Publish Course", icon: PlusCircle },
-            { id: "pathways" as const, label: "Degrees & Live Campus", icon: GraduationCap },
+            { id: "catalog" as const, label: "Catalog", icon: BookOpen },
+            { id: "studio" as const, label: "Publish", icon: PlusCircle },
+            { id: "pathways" as const, label: "Campus", icon: GraduationCap },
           ].map((t) => {
             const Icon = t.icon;
             return (
@@ -134,14 +134,14 @@ export function CoursesModule() {
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+                className={`inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 transition sm:px-3 ${
                   tab === t.id
                     ? "mod-btn"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{t.label}</span>
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{t.label}</span>
               </button>
             );
           })}

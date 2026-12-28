@@ -107,10 +107,10 @@ export function SocialLiveModule() {
             Connect across 10+ BRICS+ nations, celebrate diverse cultures, auto-translate chats & settle in local currencies
           </p>
         </div>
-        <div className="flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-xs font-semibold">
+        <div className="grid w-full grid-cols-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-[11px] font-semibold sm:flex sm:w-auto sm:text-xs">
           {[
             { id: "feed" as const, label: "BricsStream", icon: Users },
-            { id: "live" as const, label: "BricsMeet Live", icon: Video },
+            { id: "live" as const, label: "BricsMeet", icon: Video },
             { id: "chat" as const, label: "BricsChat", icon: MessageCircle },
           ].map((t) => {
             const Icon = t.icon;
@@ -119,14 +119,14 @@ export function SocialLiveModule() {
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+                className={`inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 transition sm:px-3 ${
                   tab === t.id
                     ? "mod-btn"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{t.label}</span>
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{t.label}</span>
               </button>
             );
           })}
@@ -136,10 +136,10 @@ export function SocialLiveModule() {
       {/* TAB 1: SOCIAL FEED */}
       {tab === "feed" && (
         <div className="grid gap-5 lg:grid-cols-3">
-          <div className="space-y-4 lg:col-span-2">
+          <div className="min-w-0 space-y-4 lg:col-span-2">
             {/* Cultural Stories Strip */}
             <div className="brics-card rounded-2xl p-3.5">
-              <div className="mb-2.5 flex items-center justify-between text-xs font-bold">
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-1 text-xs font-bold">
                 <span>BRICS+ Cultural Moments & Citizen Stories</span>
                 <span className="mod-text text-[11px]">Tap to Greet (+10 XP)</span>
               </div>

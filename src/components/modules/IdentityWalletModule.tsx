@@ -62,11 +62,11 @@ export function IdentityWalletModule() {
             Sovereign digital identity, instant zero-spread BRICS+ FX wallet, and gamified XP quests
           </p>
         </div>
-        <div className="flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-xs font-semibold">
+        <div className="grid w-full grid-cols-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-[11px] font-semibold sm:flex sm:w-auto sm:text-xs">
           {[
-            { id: "id" as const, label: "BricsID & KYC", icon: ShieldCheck },
-            { id: "wallet" as const, label: "BricsPay Wallet", icon: Wallet },
-            { id: "gamification" as const, label: "XP & Quests", icon: Trophy },
+            { id: "id" as const, label: "BricsID", icon: ShieldCheck },
+            { id: "wallet" as const, label: "BricsPay", icon: Wallet },
+            { id: "gamification" as const, label: "Quests", icon: Trophy },
           ].map((t) => {
             const Icon = t.icon;
             return (
@@ -74,14 +74,14 @@ export function IdentityWalletModule() {
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+                className={`inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 transition sm:px-3 ${
                   tab === t.id
                     ? "mod-btn"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{t.label}</span>
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{t.label}</span>
               </button>
             );
           })}

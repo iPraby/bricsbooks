@@ -95,10 +95,10 @@ export function CommerceModule() {
             Shop retail products on BricsMart, source wholesale MOQ containers on BricsTrade, and estimate customs
           </p>
         </div>
-        <div className="flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-xs font-semibold">
+        <div className="grid w-full grid-cols-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-[11px] font-semibold sm:flex sm:w-auto sm:text-xs">
           {[
-            { id: "b2c" as const, label: "BricsMart B2C", icon: ShoppingBag },
-            { id: "b2b" as const, label: "BricsTrade B2B", icon: Factory },
+            { id: "b2c" as const, label: "BricsMart", icon: ShoppingBag },
+            { id: "b2b" as const, label: "BricsTrade", icon: Factory },
             { id: "logistics" as const, label: "BricsFreight", icon: Truck },
           ].map((t) => {
             const Icon = t.icon;
@@ -107,14 +107,14 @@ export function CommerceModule() {
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+                className={`inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 transition sm:px-3 ${
                   tab === t.id
                     ? "mod-btn"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{t.label}</span>
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{t.label}</span>
               </button>
             );
           })}
