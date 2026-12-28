@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   GraduationCap,
   PlayCircle,
@@ -64,6 +64,18 @@ export function CoursesModule() {
   const [newCred, setNewCred] = useState<"Certificate" | "Diploma" | "Digital Degree">("Certificate");
   const [newLevel, setNewLevel] = useState<"Beginner" | "Intermediate" | "Advanced">("Beginner");
   const [newPriceLocal, setNewPriceLocal] = useState(0);
+
+  const prevCurrencyRef = useRef(currency);
+  useEffect(() => {
+    const prev = prevCurrencyRef.current;
+    if (prev !== currency) {
+      if (newPriceLocal > 0) {
+        const ratio = FX_RATES[currency] / FX_RATES[prev];
+        setNewPriceLocal((v) => Math.max(0, Math.round(v * ratio)));
+      }
+      prevCurrencyRef.current = currency;
+    }
+  }, [currency, newPriceLocal]);
   const [generatedLessons, setGeneratedLessons] = useState<
     { title: string; duration: string; aiTakeaway: string }[]
   >([

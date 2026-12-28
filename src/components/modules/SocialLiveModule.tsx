@@ -137,6 +137,7 @@ export function SocialLiveModule() {
     echoPost,
     toggleLikePost,
     addComment,
+    createLiveRoom,
     toggleJoinCircle,
     waveCitizen,
     greetStory,
@@ -169,6 +170,9 @@ export function SocialLiveModule() {
   const [spaceTab, setSpaceTab] = useState<"moments" | "roots" | "circle">("moments");
   const [expandedTicketId, setExpandedTicketId] = useState<string | null>(null);
   const [appealInputs, setAppealInputs] = useState<Record<string, string>>({});
+  const [hostRoomOpen, setHostRoomOpen] = useState(false);
+  const [hostRoomTitle, setHostRoomTitle] = useState("");
+  const [hostRoomCat, setHostRoomCat] = useState<"Trade & B2B" | "Investor Pitch" | "Tech & AI" | "Live Cohort">("Trade & B2B");
   const [creatorFormat, setCreatorFormat] = useState<"All" | "Short Reel" | "Video" | "Micro-Thread">("All");
   const [channelFilter, setChannelFilter] = useState<string>("All");
   const [newPostText, setNewPostText] = useState("");
@@ -623,6 +627,7 @@ export function SocialLiveModule() {
                   onClick={() => {
                     createPost(newPostText, newPostChannel);
                     setNewPostText("");
+                    setChannelFilter("All");
                   }}
                   disabled={!newPostText.trim()}
                   className="mod-btn rounded-xl px-4 py-1.5 text-xs font-semibold disabled:opacity-40"
@@ -1096,22 +1101,80 @@ export function SocialLiveModule() {
       {/* TAB 2: ZOOM-LIKE LIVE ROOMS */}
       {tab === "live" && activeRoom && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            {liveRooms.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => setActiveRoomId(r.id)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${
-                  r.id === activeRoom.id
-                    ? "mod-btn"
-                    : "border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
-                }`}
-              >
-                {COUNTRY_FLAGS[r.hostCountry]} {r.title}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {liveRooms.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => setActiveRoomId(r.id)}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${
+                    r.id === activeRoom.id
+                      ? "mod-btn"
+                      : "border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+                  }`}
+                >
+                  {COUNTRY_FLAGS[r.hostCountry]} {r.title}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setHostRoomOpen((o) => !o)}
+              className="mod-border mod-soft rounded-xl border px-3 py-1.5 text-xs font-semibold"
+            >
+              {hostRoomOpen ? "Close" : "+ Host Live Room"}
+            </button>
           </div>
+
+          {hostRoomOpen && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!hostRoomTitle.trim()) return;
+                const newId = createLiveRoom({
+                  title: hostRoomTitle,
+                  category: hostRoomCat,
+                });
+                setActiveRoomId(newId);
+                setHostRoomTitle("");
+                setHostRoomOpen(false);
+              }}
+              className="brics-card flex flex-wrap items-end gap-3 rounded-2xl p-4 text-xs"
+            >
+              <div className="min-w-[200px] flex-1">
+                <label className="mb-1 block font-semibold">Live Room Title</label>
+                <input
+                  type="text"
+                  required
+                  value={hostRoomTitle}
+                  onChange={(e) => setHostRoomTitle(e.target.value)}
+                  placeholder="e.g. India–UAE Spice & AgriTech Buyer Meet"
+                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block font-semibold">Category</label>
+                <select
+                  value={hostRoomCat}
+                  onChange={(e) =>
+                    setHostRoomCat(
+                      e.target.value as "Trade & B2B" | "Investor Pitch" | "Tech & AI" | "Live Cohort"
+                    )
+                  }
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                >
+                  <option value="Trade & B2B">Trade & B2B</option>
+                  <option value="Investor Pitch">Investor Pitch</option>
+                  <option value="Tech & AI">Tech & AI</option>
+                  <option value="Live Cohort">Live Cohort</option>
+                </select>
+              </div>
+              <button type="submit" className="mod-btn rounded-xl px-4 py-2 font-semibold">
+                Go Live (+60 XP)
+              </button>
+            </form>
+          )}
 
           <div className="grid gap-4 lg:grid-cols-3">
             {/* Video Grid */}

@@ -121,6 +121,7 @@ export function LifeModule() {
   const {
     currency,
     bookLifeServiceWithWallet,
+    refundLifeBooking,
     lifeBookings,
     weddingTasks,
     toggleWeddingTask,
@@ -134,6 +135,7 @@ export function LifeModule() {
 
   const [tab, setTab] = useState<"care" | "flights" | "trip" | "wedding" | "bookings">("care");
   const [specialtyFilter, setSpecialtyFilter] = useState("All");
+  const [flightPassengers, setFlightPassengers] = useState<number>(1);
   const [newWeddingTask, setNewWeddingTask] = useState("");
 
   // AI Travel Planner state
@@ -339,9 +341,21 @@ export function LifeModule() {
                 Digital e-Visa & local-currency zero-FX-markup airfare enabled
               </div>
             </div>
-            <span className="rounded-full bg-emerald-500/15 px-3 py-1 font-bold text-emerald-700 dark:text-emerald-300">
-              100% Local Currency ({currency})
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label="Flight Passengers"
+                value={flightPassengers}
+                onChange={(e) => setFlightPassengers(Number(e.target.value))}
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 font-semibold outline-none"
+              >
+                <option value={1}>1 Passenger</option>
+                <option value={2}>2 Passengers</option>
+                <option value={4}>4 Passengers</option>
+              </select>
+              <span className="rounded-full bg-emerald-500/15 px-3 py-1 font-bold text-emerald-700 dark:text-emerald-300">
+                100% Local Currency ({currency})
+              </span>
+            </div>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
@@ -365,12 +379,26 @@ export function LifeModule() {
                   </span>
                 </div>
                 <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
-                  <span className="mod-text text-lg font-bold">
-                    {formatMoney(fl.baseCost, currency)}
-                  </span>
+                  <div>
+                    <span className="mod-text text-lg font-bold">
+                      {formatMoney(fl.baseCost * flightPassengers, currency)}
+                    </span>
+                    {flightPassengers > 1 && (
+                      <span className="ml-1.5 text-[11px] text-[var(--text-secondary)]">
+                        ({flightPassengers} pax)
+                      </span>
+                    )}
+                  </div>
                   <button
                     type="button"
-                    onClick={() => bookLifeServiceWithWallet(`Flight: ${fl.route}`, fl.baseCost, 50)}
+                    onClick={() =>
+                      bookLifeServiceWithWallet(
+                        `Flight: ${fl.route} (${flightPassengers} pax)`,
+                        fl.baseCost * flightPassengers,
+                        50,
+                        "BricsFlights"
+                      )
+                    }
                     className="mod-btn rounded-xl px-4 py-2 text-xs font-semibold"
                   >
                     Book with BricsPay (+50 XP)
@@ -837,8 +865,19 @@ export function LifeModule() {
                       {bk.amount.toLocaleString()} {bk.currency}
                     </span>
                   </div>
-                  <div className="mt-1 text-[10px] text-[var(--text-secondary)]">
-                    Booked {bk.bookedAt} • Verified with BricsID
+                  <div className="mt-2 flex items-center justify-between text-[10px] text-[var(--text-secondary)]">
+                    <span>
+                      Booked {bk.bookedAt} • Verified with BricsID
+                    </span>
+                    {bk.status !== "Refunded" && (
+                      <button
+                        type="button"
+                        onClick={() => refundLifeBooking(bk.id)}
+                        className="rounded-lg border border-rose-500/35 px-2 py-0.5 font-semibold text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
+                      >
+                        Cancel & Refund
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}

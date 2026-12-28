@@ -31,6 +31,9 @@ const COUNTRIES: BricsCountry[] = [
   "South Africa",
   "UAE",
   "Egypt",
+  "Ethiopia",
+  "Iran",
+  "Saudi Arabia",
 ];
 
 export function CommerceModule() {
@@ -38,10 +41,13 @@ export function CommerceModule() {
     currency,
     searchQuery,
     addToCart,
+    retailOrders,
+    advanceOrderStatus,
     wholesaleListings,
     publishWholesaleListing,
     rfqs,
     submitRFQ,
+    advanceRFQStatus,
     govTenders,
     submitTenderBid,
     openAiWithPrompt,
@@ -293,6 +299,45 @@ export function CommerceModule() {
               No BricsMart products match your current category, origin, or search filter.
             </div>
           )}
+
+          {retailOrders.length > 0 && (
+            <div className="brics-card rounded-2xl p-4">
+              <div className="flex items-center justify-between text-xs font-bold">
+                <span>My BricsMart Orders ({retailOrders.length})</span>
+                <span className="mod-text">Cross-Border Delivery Tracker</span>
+              </div>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                {retailOrders.map((ord) => (
+                  <div
+                    key={ord.id}
+                    className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-xs"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono font-bold mod-text">{ord.orderNumber}</span>
+                      <span className="rounded-lg bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                        {ord.status}
+                      </span>
+                    </div>
+                    <div className="mt-1 font-semibold">{ord.summary}</div>
+                    <div className="mt-1.5 flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
+                      <span>
+                        {ord.totalAmount.toLocaleString()} {ord.currency} • {ord.createdAt}
+                      </span>
+                      {ord.status !== "Delivered" && (
+                        <button
+                          type="button"
+                          onClick={() => advanceOrderStatus(ord.id)}
+                          className="mod-border mod-soft rounded-lg border px-2 py-0.5 font-semibold"
+                        >
+                          Simulate Next Step →
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -509,6 +554,24 @@ export function CommerceModule() {
                       <div className="mt-1 text-[11px] text-[var(--text-secondary)]">
                         Qty: {r.quantity} • Dest: {COUNTRY_FLAGS[r.destination]} {r.destination}
                       </div>
+                      {r.status === "Submitted" && (
+                        <button
+                          type="button"
+                          onClick={() => advanceRFQStatus(r.id, "Quoted")}
+                          className="mod-border mod-soft mt-2 rounded-lg border px-2.5 py-1 text-[11px] font-semibold"
+                        >
+                          Simulate Supplier Quote (+15 XP)
+                        </button>
+                      )}
+                      {r.status === "Quoted" && (
+                        <button
+                          type="button"
+                          onClick={() => advanceRFQStatus(r.id, "Escrow Ready")}
+                          className="mod-btn mt-2 rounded-lg px-2.5 py-1 text-[11px] font-semibold"
+                        >
+                          Lock BricsPay Escrow (+50 XP)
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>

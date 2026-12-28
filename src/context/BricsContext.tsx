@@ -19,6 +19,7 @@ import {
   LiveRoom,
   NewsArticle,
   PrimarySection,
+  RetailOrder,
   RFQItem,
   SocialPost,
   UniversitySchool,
@@ -67,6 +68,7 @@ interface BricsState {
   liveRooms: LiveRoom[];
   chats: ChatThread[];
   cart: CartItem[];
+  retailOrders: RetailOrder[];
   wholesaleListings: WholesaleListing[];
   rfqs: RFQItem[];
   news: NewsArticle[];
@@ -107,6 +109,7 @@ interface BricsContextValue extends BricsState {
   echoPost: (postId: string) => void;
   toggleLikePost: (postId: string) => void;
   addComment: (postId: string, text: string) => void;
+  createLiveRoom: (input: { title: string; category: LiveRoom["category"] }) => string;
   toggleJoinCircle: (name: string) => void;
   waveCitizen: (id: string, name: string, greeting: string) => void;
   greetStory: (id: string, name: string, topic: string) => void;
@@ -116,6 +119,7 @@ interface BricsContextValue extends BricsState {
   addToCart: (productId: string) => void;
   updateCartQty: (productId: string, delta: number) => void;
   checkoutCartWithWallet: () => boolean;
+  advanceOrderStatus: (orderId: string) => void;
   submitRFQ: (
     listingId: string,
     listingTitle: string,
@@ -124,6 +128,7 @@ interface BricsContextValue extends BricsState {
     destination: BricsCountry,
     notes: string
   ) => void;
+  advanceRFQStatus: (rfqId: string, nextStatus: "Quoted" | "Escrow Ready") => void;
   publishWholesaleListing: (input: {
     title: string;
     category: string;
@@ -158,6 +163,7 @@ interface BricsContextValue extends BricsState {
     xpReward?: number,
     category?: LifeBooking["category"]
   ) => boolean;
+  refundLifeBooking: (bookingId: string) => void;
   toggleWeddingTask: (taskId: string) => void;
   addWeddingTask: (label: string) => void;
   updateCountryPolicy: (country: BricsCountry, patch: Partial<CountryPolicy>) => void;
@@ -180,6 +186,7 @@ interface BricsContextValue extends BricsState {
   addFundsToWallet: (amount: number, currency: CurrencyCode) => void;
   swapCurrency: (from: CurrencyCode, to: CurrencyCode, amountFrom: number) => void;
   sendP2P: (recipientId: string, amount: number, currency: CurrencyCode) => void;
+  releaseEscrowTransaction: (txId: string) => void;
   resetDemo: () => void;
 }
 
@@ -302,6 +309,7 @@ const defaultState: Omit<BricsState, "toastMessage"> = {
   liveRooms: INITIAL_LIVE_ROOMS,
   chats: INITIAL_CHATS,
   cart: [{ productId: "b2c-1", quantity: 1 }],
+  retailOrders: [],
   wholesaleListings: WHOLESALE_LISTINGS,
   rfqs: [],
   news: INITIAL_NEWS,
@@ -941,18 +949,39 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
       showToast(`Insufficient ${state.currency} balance. Add funds or swap in Wallet.`);
       return false;
     }
+    const orderSummary = state.cart
+      .map((item) => {
+        const prod = RETAIL_PRODUCTS.find((p) => p.id === item.productId);
+        return prod ? `${prod.title.slice(0, 26)} ×${item.quantity}` : "";
+      })
+      .filter(Boolean)
+      .join(", ");
+    const totalItems = state.cart.reduce((s, i) => s + i.quantity, 0);
+    const totalRounded = Math.round(costInActive * 100) / 100;
+    const newOrder: RetailOrder = {
+      id: `ord-${Date.now()}`,
+      orderNumber: `BRM-${Math.floor(100000 + Math.random() * 900000)}`,
+      itemsCount: totalItems,
+      summary: orderSummary,
+      totalAmount: totalRounded,
+      currency: state.currency,
+      status: "Processing",
+      createdAt: "Just now",
+    };
+
     setState((prev) => ({
       ...prev,
       walletBalances: {
         ...prev.walletBalances,
         [prev.currency]: Number((prev.walletBalances[prev.currency] - costInActive).toFixed(2)),
       },
+      retailOrders: [newOrder, ...prev.retailOrders],
       transactions: [
         {
           id: `tx-${Date.now()}`,
           type: "Debit",
           title: `B2C Marketplace Order (${prev.cart.length} items)`,
-          amount: Math.round(costInActive * 100) / 100,
+          amount: totalRounded,
           currency: prev.currency,
           timestamp: "Just now",
           status: "Completed",
@@ -962,8 +991,25 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
       cart: [],
       xp: prev.xp + 60,
     }));
-    showToast("Order paid via BricsPay Wallet! (+60 XP)");
+    showToast(`Order ${newOrder.orderNumber} paid via BricsPay Wallet! (+60 XP)`);
     return true;
+  };
+
+  const advanceOrderStatus = (orderId: string) => {
+    setState((prev) => ({
+      ...prev,
+      retailOrders: prev.retailOrders.map((o) => {
+        if (o.id !== orderId) return o;
+        const nextStatus: RetailOrder["status"] =
+          o.status === "Processing"
+            ? "Customs Cleared"
+            : o.status === "Customs Cleared"
+            ? "Delivered"
+            : "Delivered";
+        return { ...o, status: nextStatus };
+      }),
+    }));
+    showToast("Updated BricsMart delivery status");
   };
 
   const submitRFQ = (
@@ -1000,6 +1046,19 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
       xp: prev.xp + 40,
     }));
     showToast("B2B RFQ sent to verified supplier! (+40 XP)");
+  };
+
+  const advanceRFQStatus = (rfqId: string, nextStatus: "Quoted" | "Escrow Ready") => {
+    setState((prev) => ({
+      ...prev,
+      rfqs: prev.rfqs.map((r) => (r.id === rfqId ? { ...r, status: nextStatus } : r)),
+      xp: prev.xp + (nextStatus === "Escrow Ready" ? 50 : 15),
+    }));
+    showToast(
+      nextStatus === "Quoted"
+        ? "Supplier quote received on BricsTrade (+15 XP)"
+        : "BricsPay B2B Escrow locked (+50 XP)"
+    );
   };
 
   const publishWholesaleListing = (input: {
@@ -1431,6 +1490,97 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
     showToast(`Sent ${amount} ${currency} to ${recipientId.trim()} (+30 XP)`);
   };
 
+  const createLiveRoom = (input: { title: string; category: LiveRoom["category"] }) => {
+    const newId = `room-${Date.now()}`;
+    const newRoom: LiveRoom = {
+      id: newId,
+      title: input.title.trim() || `${state.bricsId.fullName}'s BRICS+ Live Room`,
+      category: input.category,
+      host: state.bricsId.fullName,
+      hostCountry: state.bricsId.country,
+      viewers: 1,
+      isLive: true,
+      participants: [
+        {
+          id: `p-host-${Date.now()}`,
+          name: state.bricsId.fullName,
+          country: state.bricsId.country,
+          role: `Host • ${state.role}`,
+          speaking: true,
+          muted: false,
+          handRaised: false,
+          verified: state.bricsId.kycStatus === "Verified",
+        },
+        {
+          id: "p-ai-1",
+          name: "BricsAI Interpreter",
+          country: "UAE",
+          role: "Live 6-Lang Translator",
+          speaking: false,
+          muted: false,
+          handRaised: false,
+          verified: true,
+        },
+      ],
+      captions: [
+        {
+          speaker: state.bricsId.fullName,
+          original: `Welcome to ${input.title.trim()}! Live AI translation is active.`,
+          translated: `欢迎加入直播间！6语种AI同传已开启。`,
+          lang: "EN → ZH",
+        },
+      ],
+    };
+    setState((prev) => ({
+      ...prev,
+      liveRooms: [newRoom, ...prev.liveRooms],
+      xp: prev.xp + 60,
+    }));
+    showToast(`Live Room "${newRoom.title}" is now LIVE (+60 XP)`);
+    return newId;
+  };
+
+  const refundLifeBooking = (bookingId: string) => {
+    const bk = state.lifeBookings.find((b) => b.id === bookingId);
+    if (!bk || bk.status === "Refunded") return;
+    setState((prev) => ({
+      ...prev,
+      walletBalances: {
+        ...prev.walletBalances,
+        [bk.currency]: Number((prev.walletBalances[bk.currency] + bk.amount).toFixed(2)),
+      },
+      lifeBookings: prev.lifeBookings.map((b) =>
+        b.id === bookingId ? { ...b, status: "Refunded" } : b
+      ),
+      transactions: [
+        {
+          id: `tx-${Date.now()}`,
+          type: "Credit",
+          title: `Refund: ${bk.title} (${bk.refCode})`,
+          amount: bk.amount,
+          currency: bk.currency,
+          timestamp: "Just now",
+          status: "Completed",
+        },
+        ...prev.transactions,
+      ],
+    }));
+    showToast(`Refunded ${bk.amount.toLocaleString()} ${bk.currency} to BricsPay Wallet`);
+  };
+
+  const releaseEscrowTransaction = (txId: string) => {
+    const tx = state.transactions.find((t) => t.id === txId);
+    if (!tx || tx.status !== "Escrow Held") return;
+    setState((prev) => ({
+      ...prev,
+      transactions: prev.transactions.map((t) =>
+        t.id === txId ? { ...t, status: "Completed" } : t
+      ),
+      xp: prev.xp + 25,
+    }));
+    showToast(`Escrow released for "${tx.title}" (+25 XP)`);
+  };
+
   const resetDemo = () => {
     try {
       localStorage.removeItem(STORAGE_KEY);
@@ -1462,6 +1612,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
         echoPost,
         toggleLikePost,
         addComment,
+        createLiveRoom,
         toggleJoinCircle,
         waveCitizen,
         greetStory,
@@ -1471,7 +1622,9 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
         addToCart,
         updateCartQty,
         checkoutCartWithWallet,
+        advanceOrderStatus,
         submitRFQ,
+        advanceRFQStatus,
         publishWholesaleListing,
         enrollCourseWithWallet,
         toggleLessonComplete,
@@ -1479,6 +1632,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
         expressInvestorInterest,
         submitStartupPitch,
         bookLifeServiceWithWallet,
+        refundLifeBooking,
         toggleWeddingTask,
         addWeddingTask,
         updateCountryPolicy,
@@ -1495,6 +1649,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
         addFundsToWallet,
         swapCurrency,
         sendP2P,
+        releaseEscrowTransaction,
         resetDemo,
       }}
     >

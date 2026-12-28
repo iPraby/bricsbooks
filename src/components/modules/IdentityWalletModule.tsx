@@ -46,6 +46,7 @@ export function IdentityWalletModule() {
     addFundsToWallet,
     swapCurrency,
     sendP2P,
+    releaseEscrowTransaction,
     xp,
     streakDays,
     quests,
@@ -57,6 +58,7 @@ export function IdentityWalletModule() {
   } = useBrics();
 
   const [tab, setTab] = useState<"id" | "wallet" | "gamification">("id");
+  const [txFilter, setTxFilter] = useState<string>("All");
 
   useEffect(() => {
     if (deepLink.identityTab) {
@@ -71,9 +73,14 @@ export function IdentityWalletModule() {
   const [swapAmt, setSwapAmt] = useState(10000);
   const [p2pRecipient, setP2pRecipient] = useState("BRICS-CN-4410-8821");
   const [p2pAmount, setP2pAmount] = useState(2500);
-  const [p2pCurrency, setP2pCurrency] = useState<CurrencyCode>("INR");
+  const [p2pCurrency, setP2pCurrency] = useState<CurrencyCode>(currency);
   const [topupAmt, setTopupAmt] = useState(5000);
-  const [topupCurr, setTopupCurr] = useState<CurrencyCode>("INR");
+  const [topupCurr, setTopupCurr] = useState<CurrencyCode>(currency);
+
+  useEffect(() => {
+    setP2pCurrency(currency);
+    setTopupCurr(currency);
+  }, [currency]);
 
   const level = Math.floor(xp / 250) + 1;
   const estSwapOut = Number(
@@ -467,24 +474,64 @@ export function IdentityWalletModule() {
 
           {/* Ledger */}
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-            <h2 className="text-sm font-bold">Recent Transactions</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold">Recent Transactions</h2>
+              <div className="flex flex-wrap gap-1.5">
+                {["All", "Credit", "Debit", "FX Swap", "Escrow", "Reward"].map((tp) => (
+                  <button
+                    key={tp}
+                    type="button"
+                    onClick={() => setTxFilter(tp)}
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                      txFilter === tp
+                        ? "mod-btn"
+                        : "border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
+                    }`}
+                  >
+                    {tp}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="mt-3 divide-y divide-[var(--border-subtle)] text-xs">
-              {transactions.map((tx) => (
-                <div key={tx.id} className="flex items-center justify-between py-2.5">
+              {transactions
+                .filter((tx) => txFilter === "All" || tx.type === txFilter)
+                .map((tx) => (
+                <div key={tx.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                   <div>
                     <div className="font-semibold">{tx.title}</div>
                     <div className="text-[11px] text-[var(--text-secondary)]">
-                      {tx.type} • {tx.timestamp} • {tx.status}
+                      {tx.type} • {tx.timestamp} •{" "}
+                      <span
+                        className={
+                          tx.status === "Escrow Held"
+                            ? "font-semibold text-amber-600 dark:text-amber-400"
+                            : ""
+                        }
+                      >
+                        {tx.status}
+                      </span>
                     </div>
                   </div>
-                  <div
-                    className={`font-bold ${
-                      tx.type === "Debit" ? "text-rose-500" : "text-emerald-600 dark:text-emerald-400"
-                    }`}
-                  >
-                    {tx.type === "Debit" ? "-" : "+"}
-                    {CURRENCY_SYMBOLS[tx.currency]}
-                    {tx.amount.toLocaleString()}
+                  <div className="flex items-center gap-2.5">
+                    {tx.status === "Escrow Held" && (
+                      <button
+                        type="button"
+                        onClick={() => releaseEscrowTransaction(tx.id)}
+                        className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
+                      >
+                        Release Escrow (+25 XP)
+                      </button>
+                    )}
+                    <div
+                      className={`font-bold ${
+                        tx.type === "Debit" ? "text-rose-500" : "text-emerald-600 dark:text-emerald-400"
+                      }`}
+                    >
+                      {tx.type === "Debit" ? "-" : "+"}
+                      {CURRENCY_SYMBOLS[tx.currency]}
+                      {tx.amount.toLocaleString()}
+                    </div>
                   </div>
                 </div>
               ))}

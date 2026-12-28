@@ -55,8 +55,19 @@ export interface LifeBooking {
   refCode: string;
   amount: number;
   currency: CurrencyCode;
-  status: "Confirmed" | "Escrow Held";
+  status: "Confirmed" | "Escrow Held" | "Refunded";
   bookedAt: string;
+}
+
+export interface RetailOrder {
+  id: string;
+  orderNumber: string;
+  itemsCount: number;
+  summary: string;
+  totalAmount: number;
+  currency: CurrencyCode;
+  status: "Processing" | "Customs Cleared" | "Delivered";
+  createdAt: string;
 }
 
 export interface GovClearance {
