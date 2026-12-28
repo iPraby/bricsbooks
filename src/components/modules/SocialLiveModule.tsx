@@ -18,9 +18,116 @@ import {
   ShoppingCart,
   GraduationCap,
   Users,
+  Repeat2,
+  ArrowLeft,
+  UserPlus,
+  UserCheck,
+  MapPin,
+  Globe,
 } from "lucide-react";
 import { useBrics } from "@/context/BricsContext";
 import { COUNTRY_FLAGS, INITIAL_COURSES, RETAIL_PRODUCTS, formatMoney } from "@/data/mockData";
+import { BricsCountry } from "@/types/brics";
+
+interface CitizenProfileInfo {
+  name: string;
+  handle: string;
+  country: BricsCountry;
+  city: string;
+  role: string;
+  verified: boolean;
+  bio: string;
+  languages: string[];
+  circleCount: number;
+  interests: string[];
+}
+
+const CITIZEN_DIRECTORY: Record<string, CitizenProfileInfo> = {
+  "Aarav Sharma": {
+    name: "Aarav Sharma",
+    handle: "@aarav_brics",
+    country: "India",
+    city: "Pune, Maharashtra",
+    role: "Citizen • CleanTech Builder",
+    verified: true,
+    bio: "Building India–UAE–Brazil CleanTech & local-currency trade bridges. Love chai, folk music & open-source AI.",
+    languages: ["Hindi", "English", "Marathi"],
+    circleCount: 184,
+    interests: ["Clean Energy", "Cross-Border Trade", "Cultural Exchange"],
+  },
+  "Wei Chen": {
+    name: "Wei Chen",
+    handle: "@weichen_sz",
+    country: "China",
+    city: "Shenzhen, Guangdong",
+    role: "Merchant • Solar Manufacturer",
+    verified: true,
+    bio: "Modular LiFePO4 battery systems & green hardware exporter. Settling 100% in local currencies across BRICS+.",
+    languages: ["Mandarin", "English"],
+    circleCount: 312,
+    interests: ["Clean Energy", "Hardware", "Tea Ceremony"],
+  },
+  "Mariana Silva": {
+    name: "Mariana Silva",
+    handle: "@mariana_agro",
+    country: "Brazil",
+    city: "São Paulo",
+    role: "Educator • Agri-Export Faculty",
+    verified: true,
+    bio: "Teaching sustainable coffee & soybean export compliance on BricsLearn. Connecting Brazilian farmers with global buyers.",
+    languages: ["Portuguese", "English", "Spanish"],
+    circleCount: 245,
+    interests: ["AgriTech", "Coffee Culture", "Samba"],
+  },
+  "Tariq Al-Mansoor": {
+    name: "Tariq Al-Mansoor",
+    handle: "@tariq_vc",
+    country: "UAE",
+    city: "Dubai",
+    role: "Investor • Gulf-BRICS Fund",
+    verified: true,
+    bio: "Backing Seed & Series A founders across India, Egypt, South Africa & Brazil.",
+    languages: ["Arabic", "English"],
+    circleCount: 410,
+    interests: ["Fintech", "ClimateTech", "Ventures"],
+  },
+  "Lucas Mendes": {
+    name: "Lucas Mendes",
+    handle: "@lucas_sp",
+    country: "Brazil",
+    city: "São Paulo",
+    role: "Founder • CerradoBio",
+    verified: true,
+    bio: "Satellite & AI soil-carbon platform for Brazilian and Indian farms.",
+    languages: ["Portuguese", "English"],
+    circleCount: 168,
+    interests: ["Climate", "AgriTech", "Football"],
+  },
+  "Thabo Mokoena": {
+    name: "Thabo Mokoena",
+    handle: "@thabo_za",
+    country: "South Africa",
+    city: "Cape Town",
+    role: "Founder & Artisan Mentor",
+    verified: true,
+    bio: "Pay-as-you-go microgrids & GI-tagged Southern African crafts on BricsMart.",
+    languages: ["Zulu", "English"],
+    circleCount: 195,
+    interests: ["Micro-Solar", "Artisan Crafts", "Jazz"],
+  },
+  "Nadia Hassan": {
+    name: "Nadia Hassan",
+    handle: "@nadia_cairo",
+    country: "Egypt",
+    city: "Cairo",
+    role: "Founder • NilePay",
+    verified: true,
+    bio: "Instant AI-underwritten invoice factoring for SMEs across Egypt, UAE & India.",
+    languages: ["Arabic", "English"],
+    circleCount: 229,
+    interests: ["Fintech", "DPI", "History"],
+  },
+};
 
 export function SocialLiveModule() {
   const {
@@ -35,12 +142,17 @@ export function SocialLiveModule() {
     searchQuery,
     addToCart,
     bookLifeServiceWithWallet,
-    setActiveSection,
     openAiWithPrompt,
+    setActiveSection,
+    bricsId,
     showToast,
   } = useBrics();
 
   const [tab, setTab] = useState<"feed" | "creators" | "live" | "chat">("feed");
+  const [selectedCitizenName, setSelectedCitizenName] = useState<string | null>(null);
+  const [spaceTab, setSpaceTab] = useState<"moments" | "roots" | "circle">("moments");
+  const [circleJoined, setCircleJoined] = useState<Record<string, boolean>>({});
+  const [echoedPosts, setEchoedPosts] = useState<Record<string, boolean>>({});
   const [creatorFormat, setCreatorFormat] = useState<"All" | "Short Reel" | "Video" | "Micro-Thread">("All");
   const [channelFilter, setChannelFilter] = useState<string>("All");
   const [newPostText, setNewPostText] = useState("");
@@ -67,6 +179,12 @@ export function SocialLiveModule() {
 
   const [wavedCitizens, setWavedCitizens] = useState<Record<string, boolean>>({});
   const [cultureVote, setCultureVote] = useState<string | null>(null);
+
+  const openCitizenSpace = (name: string) => {
+    setSelectedCitizenName(name);
+    setSpaceTab("moments");
+    setTab("feed");
+  };
 
   const activeRoom = liveRooms.find((r) => r.id === activeRoomId) ?? liveRooms[0];
   const activeChat = chats.find((c) => c.id === activeChatId) ?? chats[0];
@@ -109,35 +227,296 @@ export function SocialLiveModule() {
             Connect across 10+ BRICS+ nations, celebrate diverse cultures, auto-translate chats & settle in local currencies
           </p>
         </div>
-        <div className="grid w-full grid-cols-2 gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-[11px] font-semibold sm:flex sm:w-auto sm:text-xs">
-          {[
-            { id: "feed" as const, label: "BricsStream", icon: Users },
-            { id: "creators" as const, label: "Creators", icon: Sparkles },
-            { id: "live" as const, label: "BricsMeet", icon: Video },
-            { id: "chat" as const, label: "BricsChat", icon: MessageCircle },
-          ].map((t) => {
-            const Icon = t.icon;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id)}
-                className={`inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 transition sm:px-3 ${
-                  tab === t.id
-                    ? "mod-btn"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{t.label}</span>
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => openCitizenSpace(bricsId.fullName)}
+            className="mod-border mod-soft inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold"
+          >
+            <span>{COUNTRY_FLAGS[bricsId.country]} My Citizen Space</span>
+          </button>
+          <div className="grid w-full grid-cols-2 gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-[11px] font-semibold sm:flex sm:w-auto sm:text-xs">
+            {[
+              { id: "feed" as const, label: "BricsStream", icon: Users },
+              { id: "creators" as const, label: "Creators", icon: Sparkles },
+              { id: "live" as const, label: "BricsMeet", icon: Video },
+              { id: "chat" as const, label: "BricsChat", icon: MessageCircle },
+            ].map((t) => {
+              const Icon = t.icon;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedCitizenName(null);
+                    setTab(t.id);
+                  }}
+                  className={`inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 transition sm:px-3 ${
+                    tab === t.id
+                      ? "mod-btn"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{t.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
+      {/* CITIZEN SPACE (MEMBER PROFILE & MOMENTS HUB) */}
+      {tab === "feed" && selectedCitizenName && (() => {
+        const profile: CitizenProfileInfo = CITIZEN_DIRECTORY[selectedCitizenName] ?? {
+          name: selectedCitizenName,
+          handle: `@${selectedCitizenName.toLowerCase().replace(/\s+/g, "_")}`,
+          country: bricsId.country,
+          city: "BRICS+ Hub",
+          role: "BRICS+ Citizen",
+          verified: true,
+          bio: "Connecting across BRICS+ nations for culture, learning, and local-currency trade.",
+          languages: ["English"],
+          circleCount: 95,
+          interests: ["Cultural Exchange", "Community"],
+        };
+        const isMe = profile.name === bricsId.fullName;
+        const inCircle = circleJoined[profile.name];
+        const citizenPosts = posts.filter((p) => p.author === profile.name);
+        const circleConnections = Object.values(CITIZEN_DIRECTORY).filter(
+          (c) => c.name !== profile.name
+        );
+
+        return (
+          <div className="space-y-4">
+            <button
+              type="button"
+              onClick={() => setSelectedCitizenName(null)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold hover:mod-border"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Back to BricsStream</span>
+            </button>
+
+            {/* Citizen Banner */}
+            <div className="brics-card overflow-hidden rounded-2xl">
+              <div className="h-24 bg-gradient-to-r from-sky-600 via-indigo-600 to-amber-500" />
+              <div className="p-5">
+                <div className="-mt-12 flex flex-wrap items-end justify-between gap-3">
+                  <div className="flex items-end gap-3">
+                    <div className="flex h-20 w-20 items-center justify-center rounded-2xl border-4 border-[var(--bg-surface)] bg-[var(--bg-elevated)] text-4xl shadow-md">
+                      {COUNTRY_FLAGS[profile.country]}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1.5 text-lg font-bold">
+                        <span>{profile.name}</span>
+                        {profile.verified && <ShieldCheck className="h-4 w-4 text-emerald-500" />}
+                      </div>
+                      <div className="text-xs text-[var(--text-secondary)]">
+                        {profile.handle} • {profile.role}
+                      </div>
+                    </div>
+                  </div>
+
+                  {!isMe && (
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCircleJoined((prev) => ({
+                            ...prev,
+                            [profile.name]: !prev[profile.name],
+                          }));
+                          showToast(
+                            inCircle
+                              ? `Left ${profile.name}'s BRICS+ Circle`
+                              : `Joined ${profile.name}'s BRICS+ Circle (+15 XP)`
+                          );
+                        }}
+                        className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold ${
+                          inCircle ? "mod-soft mod-border border" : "mod-btn"
+                        }`}
+                      >
+                        {inCircle ? (
+                          <>
+                            <UserCheck className="h-3.5 w-3.5" />
+                            <span>In Circle ✓</span>
+                          </>
+                        ) : (
+                          <>
+                            <UserPlus className="h-3.5 w-3.5" />
+                            <span>Join Circle</span>
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedCitizenName(null);
+                          setTab("chat");
+                        }}
+                        className="rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-xs font-semibold hover:mod-border"
+                      >
+                        BricsChat
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <p className="mt-3 text-sm leading-relaxed">{profile.bio}</p>
+
+                <div className="mt-3 flex flex-wrap gap-3 text-xs text-[var(--text-secondary)]">
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="h-3.5 w-3.5" /> {profile.city}, {profile.country}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Globe className="h-3.5 w-3.5" /> {profile.languages.join(", ")}
+                  </span>
+                  <span className="font-semibold text-[var(--text-primary)]">
+                    {profile.circleCount + (inCircle ? 1 : 0)} in BRICS+ Circle
+                  </span>
+                </div>
+
+                {/* Citizen Space Tabs */}
+                <div className="mt-4 flex gap-2 border-t border-[var(--border-subtle)] pt-3 text-xs font-semibold">
+                  {[
+                    { id: "moments" as const, label: `Moments & Updates (${citizenPosts.length})` },
+                    { id: "roots" as const, label: "Roots & Ventures" },
+                    { id: "circle" as const, label: `BRICS+ Circle (${circleConnections.length})` },
+                  ].map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setSpaceTab(st.id)}
+                      className={`rounded-xl px-3 py-1.5 ${
+                        spaceTab === st.id ? "mod-btn" : "bg-[var(--bg-elevated)]"
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Citizen Space Tab Content */}
+            {spaceTab === "moments" && (
+              <div className="space-y-4">
+                {isMe && (
+                  <div className="brics-card rounded-2xl p-4">
+                    <textarea
+                      rows={2}
+                      value={newPostText}
+                      onChange={(e) => setNewPostText(e.target.value)}
+                      placeholder="Share a new moment to your Citizen Space..."
+                      className="w-full resize-none rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-sm outline-none"
+                    />
+                    <div className="mt-2 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          createPost(newPostText, "#CulturalExchange");
+                          setNewPostText("");
+                        }}
+                        disabled={!newPostText.trim()}
+                        className="mod-btn rounded-xl px-4 py-1.5 text-xs font-semibold disabled:opacity-40"
+                      >
+                        Post Moment (+25 XP)
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {citizenPosts.length === 0 ? (
+                  <div className="brics-card rounded-2xl p-6 text-center text-xs text-[var(--text-secondary)]">
+                    No moments shared yet by {profile.name}.
+                  </div>
+                ) : (
+                  citizenPosts.map((post) => (
+                    <article key={post.id} className="brics-card rounded-2xl p-4">
+                      <div className="text-xs text-[var(--text-secondary)]">
+                        {post.timestamp} • <span className="mod-text">{post.channel}</span>
+                      </div>
+                      <p className="mt-2 text-sm leading-relaxed">{post.content}</p>
+                      <div className="mt-3 flex items-center gap-4 border-t border-[var(--border-subtle)] pt-2.5 text-xs text-[var(--text-secondary)]">
+                        <button
+                          type="button"
+                          onClick={() => toggleLikePost(post.id)}
+                          className={`inline-flex items-center gap-1 font-medium ${
+                            post.likedByMe ? "text-rose-500" : ""
+                          }`}
+                        >
+                          <Heart className={`h-4 w-4 ${post.likedByMe ? "fill-current" : ""}`} />
+                          <span>Appreciate ({post.likes})</span>
+                        </button>
+                        <span>{post.comments.length} Discussions</span>
+                      </div>
+                    </article>
+                  ))
+                )}
+              </div>
+            )}
+
+            {spaceTab === "roots" && (
+              <div className="brics-card grid gap-4 rounded-2xl p-5 sm:grid-cols-2 text-xs">
+                <div>
+                  <div className="font-bold">Cultural & Regional Roots</div>
+                  <p className="mt-1 text-[var(--text-secondary)]">
+                    {COUNTRY_FLAGS[profile.country]} {profile.city}, {profile.country}
+                  </p>
+                  <div className="mt-3 font-bold">Spoken Languages</div>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {profile.languages.map((l) => (
+                      <span key={l} className="mod-soft rounded-lg px-2.5 py-1 font-semibold">
+                        {l}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <div className="font-bold">Interests & Focus Areas</div>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {profile.interests.map((int) => (
+                      <span
+                        key={int}
+                        className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 font-medium"
+                      >
+                        {int}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {spaceTab === "circle" && (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {circleConnections.map((c) => (
+                  <button
+                    key={c.name}
+                    type="button"
+                    onClick={() => openCitizenSpace(c.name)}
+                    className="brics-card flex items-center gap-3 rounded-2xl p-3.5 text-left hover:mod-border"
+                  >
+                    <div className="flex h-11 w-11 items-center justify-center rounded-full mod-soft text-2xl">
+                      {COUNTRY_FLAGS[c.country]}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-xs font-bold">{c.name}</div>
+                      <div className="truncate text-[11px] text-[var(--text-secondary)]">
+                        {c.city} • {c.role}
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
       {/* TAB 1: SOCIAL FEED */}
-      {tab === "feed" && (
+      {tab === "feed" && !selectedCitizenName && (
         <div className="grid gap-5 lg:grid-cols-3">
           <div className="min-w-0 space-y-4 lg:col-span-2">
             {/* Cultural Stories Strip */}
@@ -246,12 +625,16 @@ export function SocialLiveModule() {
                   className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => openCitizenSpace(post.author)}
+                      className="flex items-center gap-2.5 text-left hover:opacity-90"
+                    >
                       <div className="flex h-10 w-10 items-center justify-center rounded-full mod-soft text-lg">
                         {COUNTRY_FLAGS[post.country]}
                       </div>
                       <div>
-                        <div className="flex items-center gap-1.5 text-sm font-bold">
+                        <div className="flex items-center gap-1.5 text-sm font-bold hover:underline">
                           <span>{post.author}</span>
                           {post.verified && (
                             <ShieldCheck
@@ -268,7 +651,7 @@ export function SocialLiveModule() {
                           <span className="mod-text">{post.channel}</span>
                         </div>
                       </div>
-                    </div>
+                    </button>
                     {post.translatedContent && (
                       <button
                         type="button"
@@ -345,7 +728,7 @@ export function SocialLiveModule() {
                   )}
 
                   {/* Actions */}
-                  <div className="mt-3 flex items-center gap-4 border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--text-secondary)]">
+                  <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--text-secondary)]">
                     <button
                       type="button"
                       onClick={() => toggleLikePost(post.id)}
@@ -354,18 +737,32 @@ export function SocialLiveModule() {
                       }`}
                     >
                       <Heart className={`h-4 w-4 ${post.likedByMe ? "fill-current" : ""}`} />
-                      <span>{post.likes}</span>
+                      <span>Appreciate ({post.likes})</span>
                     </button>
                     <span className="inline-flex items-center gap-1.5">
                       <MessageCircle className="h-4 w-4" />
-                      <span>{post.comments.length} Comments</span>
+                      <span>{post.comments.length} Discuss</span>
                     </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEchoedPosts((prev) => ({ ...prev, [post.id]: true }));
+                        createPost(`Echoed from ${post.author}: "${post.content.slice(0, 120)}..."`, post.channel);
+                        showToast(`Echoed ${post.author}'s moment to BricsStream!`);
+                      }}
+                      className={`inline-flex items-center gap-1.5 font-medium ${
+                        echoedPosts[post.id] ? "mod-text" : "hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      <Repeat2 className="h-4 w-4" />
+                      <span>{echoedPosts[post.id] ? "Echoed ✓" : "Echo"}</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() =>
                         openAiWithPrompt(`Analyze opportunities from ${post.author}'s post: "${post.content}"`)
                       }
-                      className="ml-auto inline-flex items-center gap-1 mod-text hover:underline dark:text-teal-400"
+                      className="ml-auto inline-flex items-center gap-1 mod-text hover:underline"
                     >
                       <Sparkles className="h-3.5 w-3.5" />
                       <span>Ask BricsAI</span>
@@ -434,12 +831,16 @@ export function SocialLiveModule() {
                     key={cit.id}
                     className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-xs"
                   >
-                    <div>
+                    <button
+                      type="button"
+                      onClick={() => openCitizenSpace(cit.name)}
+                      className="text-left hover:underline"
+                    >
                       <div className="font-semibold">
                         {cit.flag} {cit.name}
                       </div>
                       <div className="text-[11px] text-[var(--text-secondary)]">{cit.city}</div>
-                    </div>
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
