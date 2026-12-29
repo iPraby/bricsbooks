@@ -53,6 +53,7 @@ export function CoursesModule() {
 
   const [tab, setTab] = useState<"catalog" | "studio" | "pathways" | "talent">("catalog");
   const [schoolFilter, setSchoolFilter] = useState<"All" | UniversitySchool>("All");
+  const [enrolledOnly, setEnrolledOnly] = useState(false);
   const [selectedCourseId, setSelectedCourseId] = useState(courses[0]?.id ?? "course-1");
   const [sharedCertIds, setSharedCertIds] = useState<Record<string, boolean>>({});
   const [jobFormOpen, setJobFormOpen] = useState(false);
@@ -107,12 +108,13 @@ export function CoursesModule() {
 
   const filteredCourses = courses.filter((c) => {
     const matchSchool = schoolFilter === "All" || c.school === schoolFilter;
+    const matchEnrolled = !enrolledOnly || c.enrolled;
     const matchSearch =
       !searchQuery.trim() ||
       c.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       c.school.toLowerCase().includes(searchQuery.toLowerCase()) ||
       c.instructor.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchSchool && matchSearch;
+    return matchSchool && matchEnrolled && matchSearch;
   });
 
   const activeCourse =
@@ -197,7 +199,7 @@ export function CoursesModule() {
       {tab === "catalog" && (
         <div className="space-y-4">
           {/* Faculty / School Filter Pills */}
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {SCHOOLS.map((s) => (
               <button
                 key={s}
@@ -212,6 +214,17 @@ export function CoursesModule() {
                 {s === "All" ? "All Faculties" : `School of ${s}`}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => setEnrolledOnly((v) => !v)}
+              className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                enrolledOnly
+                  ? "bg-emerald-600 text-white"
+                  : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+              }`}
+            >
+              {enrolledOnly ? "Enrolled Only ✓" : "My Enrolled"}
+            </button>
           </div>
 
           <div className="grid gap-5 lg:grid-cols-3">
@@ -220,13 +233,16 @@ export function CoursesModule() {
               {filteredCourses.length === 0 && (
                 <div className="brics-card rounded-2xl p-6 text-center text-xs text-[var(--text-secondary)]">
                   <p>No BricsLearn courses match your current faculty or search filter.</p>
-                  {schoolFilter !== "All" && (
+                  {(schoolFilter !== "All" || enrolledOnly) && (
                     <button
                       type="button"
-                      onClick={() => setSchoolFilter("All")}
+                      onClick={() => {
+                        setSchoolFilter("All");
+                        setEnrolledOnly(false);
+                      }}
                       className="mod-btn mt-3 rounded-xl px-3 py-1.5 text-xs font-semibold"
                     >
-                      Show All Faculties
+                      Show All Courses
                     </button>
                   )}
                 </div>
