@@ -246,13 +246,23 @@ export function SocialLiveModule() {
   const activeChat = chats.find((c) => c.id === activeChatId) ?? chats[0];
   const currentRoomMessages = liveMessagesByRoom[activeRoom?.id ?? "room-1"] ?? [];
 
-  const channels = ["All", "#CulturalExchange", "#CrossBorderTrade", "#AgriTech", "#BRICSFounders"];
+  const channels = [
+    "All",
+    "#CulturalExchange",
+    "#CrossBorderTrade",
+    "#AgriTech",
+    "#BRICSFounders",
+    "#FactCheck",
+  ];
   const filteredPosts = posts.filter((p) => {
     const matchesChannel = channelFilter === "All" || p.channel === channelFilter;
+    const q = searchQuery.toLowerCase();
     const matchesSearch =
       !searchQuery.trim() ||
-      p.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.author.toLowerCase().includes(searchQuery.toLowerCase());
+      p.content.toLowerCase().includes(q) ||
+      p.author.toLowerCase().includes(q) ||
+      p.country.toLowerCase().includes(q) ||
+      p.channel.toLowerCase().includes(q);
     return matchesChannel && matchesSearch;
   });
 

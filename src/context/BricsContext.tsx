@@ -516,6 +516,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({
       ...prev,
       posts: [newPost, ...prev.posts],
+      roleOnboardingCompleted: { ...prev.roleOnboardingCompleted, "cit-3": true },
       xp: prev.xp + 25,
     }));
     showToast("Published to BRICS+ Social Feed (+25 XP)");
@@ -557,6 +558,9 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({
       ...prev,
       circleJoined: { ...prev.circleJoined, [name]: !currentlyIn },
+      roleOnboardingCompleted: !currentlyIn
+        ? { ...prev.roleOnboardingCompleted, "cit-3": true }
+        : prev.roleOnboardingCompleted,
       xp: prev.xp + (currentlyIn ? 0 : 15),
     }));
     showToast(
@@ -689,6 +693,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({
       ...prev,
       govTenders: [newTender, ...prev.govTenders],
+      roleOnboardingCompleted: { ...prev.roleOnboardingCompleted, "gov-3": true },
       xp: prev.xp + 100,
     }));
     showToast("Published Official Tender to BricsTrade (+100 XP)");
@@ -743,6 +748,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
       govClearances: prev.govClearances.map((c) =>
         c.id === id ? { ...c, status } : c
       ),
+      roleOnboardingCompleted: { ...prev.roleOnboardingCompleted, "gov-3": true },
       xp: prev.xp + (status === "Approved" ? 40 : 0),
     }));
     showToast(
@@ -1194,6 +1200,10 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       rfqs: prev.rfqs.map((r) => (r.id === rfqId ? { ...r, status: nextStatus } : r)),
       notifications: notif ? [notif, ...prev.notifications] : prev.notifications,
+      roleOnboardingCompleted:
+        nextStatus === "Escrow Ready"
+          ? { ...prev.roleOnboardingCompleted, "mer-3": true }
+          : prev.roleOnboardingCompleted,
       xp: prev.xp + (nextStatus === "Escrow Ready" ? 50 : 15),
     }));
     showToast(
@@ -1237,6 +1247,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({
       ...prev,
       wholesaleListings: [newListing, ...prev.wholesaleListings],
+      roleOnboardingCompleted: { ...prev.roleOnboardingCompleted, "mer-2": true },
       xp: prev.xp + 100,
     }));
     showToast(
@@ -1379,6 +1390,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({
       ...prev,
       courses: [newCourse, ...prev.courses],
+      roleOnboardingCompleted: { ...prev.roleOnboardingCompleted, "edu-2": true },
       xp: prev.xp + 100,
     }));
     showToast(`Published "${newCourse.title}" to BricsLearn University (+100 XP)`);
@@ -1398,6 +1410,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
             }
           : d
       ),
+      roleOnboardingCompleted: { ...prev.roleOnboardingCompleted, "inv-2": true },
       xp: prev.xp + 80,
     }));
     showToast(`Soft-committed local-currency ticket to Deal Room (+80 XP)`);
@@ -1557,6 +1570,11 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
         },
         ...prev.transactions,
       ],
+      roleOnboardingCompleted: {
+        ...prev.roleOnboardingCompleted,
+        "cit-2": true,
+        "inv-3": true,
+      },
     }));
     showToast(`Added ${amount.toLocaleString()} ${currency} to Wallet`);
   };
@@ -1598,6 +1616,11 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
       quests: prev.quests.map((q) =>
         q.id === "q-3" && !q.completed ? { ...q, completed: true } : q
       ),
+      roleOnboardingCompleted: {
+        ...prev.roleOnboardingCompleted,
+        "cit-2": true,
+        "inv-3": true,
+      },
       xp: prev.xp + 150,
     }));
     showToast(`Swapped ${amountFrom} ${from} → ${amountTo} ${to} (+150 XP)`);
