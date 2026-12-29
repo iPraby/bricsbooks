@@ -28,7 +28,7 @@ import {
 } from "lucide-react";
 import { useBrics } from "@/context/BricsContext";
 import { CurrencyCode, PrimarySection, UserRole } from "@/types/brics";
-import { CURRENCY_SYMBOLS, RETAIL_PRODUCTS, formatMoney } from "@/data/mockData";
+import { CURRENCY_SYMBOLS, FX_RATES, RETAIL_PRODUCTS, formatMoney } from "@/data/mockData";
 import { AiCopilotDrawer } from "./AiCopilotDrawer";
 
 const NAV_ITEMS: {
@@ -661,26 +661,49 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 )
               : false;
           });
+          const cartTotalLocal = cartTotalUSD * FX_RATES[currency];
+          const currentBalance = walletBalances[currency];
+          const insufficientFunds = currentBalance < cartTotalLocal;
           return (
             <div className="border-t border-[var(--border-subtle)] p-5">
+              <div className="mb-1.5 flex items-center justify-between text-xs text-[var(--text-secondary)]">
+                <span>BricsPay Wallet ({currency})</span>
+                <span className={insufficientFunds ? "font-bold text-rose-500" : "font-semibold text-emerald-600 dark:text-emerald-400"}>
+                  {CURRENCY_SYMBOLS[currency]}
+                  {Math.round(currentBalance).toLocaleString("en-US")} available
+                </span>
+              </div>
               <div className="mb-3 flex items-center justify-between text-sm font-bold">
                 <span>Total (Wallet Pay)</span>
                 <span>{formatMoney(cartTotalUSD, currency)}</span>
               </div>
-              <button
-                type="button"
-                disabled={hasRestricted}
-                onClick={() => {
-                  if (checkoutCartWithWallet()) {
+              {insufficientFunds && !hasRestricted ? (
+                <button
+                  type="button"
+                  onClick={() => {
                     cartDialogRef.current?.close();
-                  }
-                }}
-                className="w-full rounded-xl bg-teal-600 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                {hasRestricted
-                  ? `Remove Restricted Item(s) for ${bricsId.country}`
-                  : "Pay Instantly with BricsPay Wallet"}
-              </button>
+                    navigateTo("identity", { identityTab: "wallet" });
+                  }}
+                  className="w-full rounded-xl bg-amber-600 py-2.5 text-sm font-semibold text-white hover:bg-amber-700"
+                >
+                  Insufficient {currency} — Top Up in BricsPay Wallet
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={hasRestricted}
+                  onClick={() => {
+                    if (checkoutCartWithWallet()) {
+                      cartDialogRef.current?.close();
+                    }
+                  }}
+                  className="w-full rounded-xl bg-teal-600 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  {hasRestricted
+                    ? `Remove Restricted Item(s) for ${bricsId.country}`
+                    : "Pay Instantly with BricsPay Wallet"}
+                </button>
+              )}
             </div>
           );
         })()}

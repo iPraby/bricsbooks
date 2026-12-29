@@ -99,6 +99,7 @@ interface BricsContextValue extends BricsState {
   setSearchQuery: (q: string) => void;
   setAiDrawerOpen: (open: boolean) => void;
   openAiWithPrompt: (prompt: string) => void;
+  clearAiPromptSeed: () => void;
   setGeminiApiKey: (key: string) => void;
   showToast: (msg: string) => void;
   awardXP: (amount: number, questId?: string) => void;
@@ -461,6 +462,9 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
 
   const openAiWithPrompt = (prompt: string) =>
     setState((prev) => ({ ...prev, aiDrawerOpen: true, aiPromptSeed: prompt }));
+
+  const clearAiPromptSeed = () =>
+    setState((prev) => ({ ...prev, aiPromptSeed: "" }));
 
   const setGeminiApiKey = (geminiApiKey: string) =>
     setState((prev) => ({ ...prev, geminiApiKey }));
@@ -1732,6 +1736,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
         swapCurrency,
         sendP2P,
         releaseEscrowTransaction,
+        clearAiPromptSeed,
         resetDemo,
       }}
     >

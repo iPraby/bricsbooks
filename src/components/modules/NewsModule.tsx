@@ -29,24 +29,55 @@ export function NewsModule() {
 
   const filteredNews = news.filter((n) => {
     const matchCat = catFilter === "All" || n.category === catFilter;
+    const q = searchQuery.toLowerCase();
     const matchSearch =
       !searchQuery.trim() ||
-      n.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      n.summary.toLowerCase().includes(searchQuery.toLowerCase());
+      n.title.toLowerCase().includes(q) ||
+      n.summary.toLowerCase().includes(q) ||
+      n.region.toLowerCase().includes(q) ||
+      n.category.toLowerCase().includes(q) ||
+      n.aiNeutralSynthesis.toLowerCase().includes(q);
     return matchCat && matchSearch;
   });
 
   const handleCustomFactCheck = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!claimInput.trim()) return;
+    const text = claimInput.trim();
+    if (!text) return;
+    const lower = text.toLowerCase();
+    const isSensational =
+      lower.includes("100%") ||
+      lower.includes("guaranteed") ||
+      lower.includes("banned") ||
+      lower.includes("fake") ||
+      lower.includes("secret");
+    const isVerifiedTopic =
+      lower.includes("brics") ||
+      lower.includes("upi") ||
+      lower.includes("ndb") ||
+      lower.includes("solar") ||
+      lower.includes("trade");
+
+    const verdict = isSensational
+      ? "Mixed Context"
+      : isVerifiedTopic
+      ? "Verified"
+      : "Mostly Accurate";
+    const confidence = isSensational ? 64 : isVerifiedTopic ? 93 : 87;
+    const note = isSensational
+      ? "Contains absolute or unverified phrasing. Primary BRICS+ trade & policy registries show partial context only."
+      : isVerifiedTopic
+      ? "Corroborated by 14 BRICS+ wire agencies, New Development Bank filings, and local-currency settlement ledgers."
+      : "Cross-checked across 12 BRICS+ & global wire sources. Core metric aligns with official releases; regional framing differs.";
+
     setCustomCheckResult({
-      claim: claimInput.trim(),
-      verdict: "Mostly Accurate",
-      confidence: 87,
-      note: "Cross-checked across 12 BRICS+ & global wire sources. Core metric aligns with official trade releases; regional framing differs on timeline.",
+      claim: text,
+      verdict,
+      confidence,
+      note,
     });
     awardXP(100, "q-2");
-    showToast(q2Done ? "AI Fact-Check complete!" : "AI Fact-Check complete! (+100 XP)");
+    showToast(q2Done ? `AI Fact-Check: ${verdict} (${confidence}%)` : `AI Fact-Check: ${verdict} (+100 XP)`);
     setClaimInput("");
   };
 
@@ -105,6 +136,20 @@ export function NewsModule() {
             </div>
             <p className="mt-1 font-medium">&ldquo;{customCheckResult.claim}&rdquo;</p>
             <p className="mt-1 text-[var(--text-secondary)]">{customCheckResult.note}</p>
+            <div className="mt-2.5 flex justify-end">
+              <button
+                type="button"
+                onClick={() =>
+                  createPost(
+                    `[BricsAI Fact-Check: ${customCheckResult.verdict} • ${customCheckResult.confidence}%] "${customCheckResult.claim}" — ${customCheckResult.note}`,
+                    "#FactCheck"
+                  )
+                }
+                className="rounded-lg border border-emerald-500/40 bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-semibold hover:mod-border"
+              >
+                Share Fact-Check to BricsStream (+25 XP)
+              </button>
+            </div>
           </div>
         )}
       </div>

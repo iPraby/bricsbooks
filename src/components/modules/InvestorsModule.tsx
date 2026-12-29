@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Briefcase,
   ShieldCheck,
@@ -10,7 +10,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { useBrics } from "@/context/BricsContext";
-import { COUNTRY_FLAGS, formatMoney } from "@/data/mockData";
+import { COUNTRY_FLAGS, FX_RATES, formatMoney } from "@/data/mockData";
 
 export function InvestorsModule() {
   const {
@@ -30,17 +30,32 @@ export function InvestorsModule() {
   const [pitchTagline, setPitchTagline] = useState("");
   const [pitchSector, setPitchSector] = useState("Fintech");
   const [pitchStage, setPitchStage] = useState<"Seed" | "Series A" | "Series B" | "Infra Bond">("Seed");
-  const [pitchAskLocal, setPitchAskLocal] = useState(5000000);
-  const [pitchMinLocal, setPitchMinLocal] = useState(250000);
+  const [pitchAskLocal, setPitchAskLocal] = useState(() => Math.round(60000 * FX_RATES[currency]));
+  const [pitchMinLocal, setPitchMinLocal] = useState(() => Math.round(3000 * FX_RATES[currency]));
+
+  const prevCurrencyRef = useRef(currency);
+  useEffect(() => {
+    const prev = prevCurrencyRef.current;
+    if (prev !== currency) {
+      const ratio = FX_RATES[currency] / FX_RATES[prev];
+      setPitchAskLocal((v) => Math.max(10000, Math.round(v * ratio)));
+      setPitchMinLocal((v) => Math.max(1000, Math.round(v * ratio)));
+      prevCurrencyRef.current = currency;
+    }
+  }, [currency]);
 
   const sectors = ["All", "Fintech", "CleanTech", "AgriTech & Climate"];
 
   const filteredDeals = deals.filter((d) => {
     const matchSector = sectorFilter === "All" || d.sector === sectorFilter;
+    const q = searchQuery.toLowerCase();
     const matchSearch =
       !searchQuery.trim() ||
-      d.startupName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      d.tagline.toLowerCase().includes(searchQuery.toLowerCase());
+      d.startupName.toLowerCase().includes(q) ||
+      d.tagline.toLowerCase().includes(q) ||
+      d.founder.toLowerCase().includes(q) ||
+      d.country.toLowerCase().includes(q) ||
+      d.sector.toLowerCase().includes(q);
     return matchSector && matchSearch;
   });
 

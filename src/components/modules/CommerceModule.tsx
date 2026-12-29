@@ -53,6 +53,7 @@ export function CommerceModule() {
     openAiWithPrompt,
     bricsId,
     countryPolicies,
+    awardXP,
     showToast,
   } = useBrics();
 
@@ -113,19 +114,26 @@ export function CommerceModule() {
   const filteredRetail = RETAIL_PRODUCTS.filter((p) => {
     const matchCat = catFilter === "All" || p.category === catFilter;
     const matchCountry = countryFilter === "All" || p.country === countryFilter;
+    const q = searchQuery.toLowerCase();
     const matchSearch =
       !searchQuery.trim() ||
-      p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.seller.toLowerCase().includes(searchQuery.toLowerCase());
+      p.title.toLowerCase().includes(q) ||
+      p.seller.toLowerCase().includes(q) ||
+      p.category.toLowerCase().includes(q) ||
+      p.country.toLowerCase().includes(q);
     return matchCat && matchCountry && matchSearch;
   });
 
-  const filteredWholesale = wholesaleListings.filter(
-    (w) =>
+  const filteredWholesale = wholesaleListings.filter((w) => {
+    const q = searchQuery.toLowerCase();
+    return (
       !searchQuery.trim() ||
-      w.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      w.supplier.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+      w.title.toLowerCase().includes(q) ||
+      w.supplier.toLowerCase().includes(q) ||
+      w.category.toLowerCase().includes(q) ||
+      w.country.toLowerCase().includes(q)
+    );
+  });
 
   // Deterministic logistics estimate (convert local invoice value to base USD for freight/duty calculation)
   const sameCountry = origin === destination;
@@ -552,8 +560,17 @@ export function CommerceModule() {
                         </span>
                       </div>
                       <div className="mt-1 text-[11px] text-[var(--text-secondary)]">
-                        Qty: {r.quantity} • Dest: {COUNTRY_FLAGS[r.destination]} {r.destination}
+                        Qty: {r.quantity} • Target: {formatMoney(r.targetPriceUSD, currency)}/unit • Total:{" "}
+                        <strong className="text-[var(--text-primary)]">
+                          {formatMoney(r.targetPriceUSD * r.quantity, currency)}
+                        </strong>{" "}
+                        • Dest: {COUNTRY_FLAGS[r.destination]} {r.destination}
                       </div>
+                      {r.notes && (
+                        <div className="mt-0.5 truncate text-[10px] text-[var(--text-secondary)]">
+                          {r.notes}
+                        </div>
+                      )}
                       {r.status === "Submitted" && (
                         <button
                           type="button"
@@ -713,6 +730,32 @@ export function CommerceModule() {
                   {formatMoney(landedUSD, currency)}
                 </span>
               </div>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  awardXP(35);
+                  showToast(
+                    `Reserved BRICS Express Corridor (${origin} → ${destination}, ${weightKg} kg) (+35 XP)`
+                  );
+                }}
+                className="mod-btn flex-1 rounded-xl px-3 py-2 text-xs font-semibold"
+              >
+                Book Express Corridor (+35 XP)
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  openAiWithPrompt(
+                    `Generate HS Code, Certificate of Origin, and preferential tariff checklist for ${weightKg}kg shipment from ${origin} to ${destination} (value ${formatMoney(cargoValueUSD, currency)}).`
+                  )
+                }
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-xs font-semibold hover:mod-border"
+              >
+                <Sparkles className="h-3.5 w-3.5 mod-text" />
+                <span>AI Customs Checklist</span>
+              </button>
             </div>
           </div>
         </div>

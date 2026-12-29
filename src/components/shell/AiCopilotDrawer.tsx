@@ -85,6 +85,7 @@ export function AiCopilotDrawer() {
     aiDrawerOpen,
     setAiDrawerOpen,
     aiPromptSeed,
+    clearAiPromptSeed,
     activeSection,
     currency,
     xp,
@@ -103,10 +104,12 @@ export function AiCopilotDrawer() {
 
   useEffect(() => {
     if (aiPromptSeed && aiDrawerOpen) {
-      handleSend(aiPromptSeed);
+      const seed = aiPromptSeed;
+      clearAiPromptSeed();
+      handleSend(seed);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aiPromptSeed]);
+  }, [aiPromptSeed, aiDrawerOpen]);
 
   const handleSend = async (customText?: string) => {
     const query = (customText ?? input).trim();
