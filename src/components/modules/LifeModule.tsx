@@ -127,6 +127,7 @@ export function LifeModule() {
     weddingTasks,
     toggleWeddingTask,
     addWeddingTask,
+    createPost,
     openAiWithPrompt,
     setActiveSection,
     navigateTo,
@@ -216,7 +217,10 @@ export function LifeModule() {
   );
 
   const completedWedding = weddingTasks.filter((t) => t.done).length;
-  const weddingPct = Math.round((completedWedding / weddingTasks.length) * 100);
+  const weddingPct =
+    weddingTasks.length === 0
+      ? 0
+      : Math.round((completedWedding / weddingTasks.length) * 100);
 
   return (
     <div className="space-y-5">
@@ -430,6 +434,11 @@ export function LifeModule() {
                 </div>
               </div>
             ))}
+            {filteredFlights.length === 0 && (
+              <div className="brics-card col-span-full rounded-2xl p-6 text-center text-xs text-[var(--text-secondary)]">
+                No BricsFlights routes match your current global search.
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -687,19 +696,32 @@ export function LifeModule() {
                   </div>
                 </div>
 
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() =>
                       bookLifeServiceWithWallet(
                         `BricsTrip Bundle: ${tripDays}d ${tripDest} (${tripStyle})`,
                         grandTotalBase,
-                        80
+                        80,
+                        "BricsTrip"
                       )
                     }
                     className="mod-btn flex-1 rounded-xl py-2.5 text-xs font-semibold"
                   >
                     Book Trip via BricsPay (+80 XP)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      createPost(
+                        `Planning a ${tripDays}-day ${tripStyle} trip to ${tripDest} (${tripTravelers} travelers, ${stayTier}) via BricsTrip! Looking for local BRICS+ tips & buddies ✈️`,
+                        "#CulturalExchange"
+                      )
+                    }
+                    className="rounded-xl border border-[var(--border-subtle)] px-3 py-2.5 text-xs font-semibold hover:mod-border"
+                  >
+                    Share Trip (+25 XP)
                   </button>
                   <button
                     type="button"
@@ -748,10 +770,10 @@ export function LifeModule() {
                 <label className="mb-1 block font-semibold">Estimated Guests</label>
                 <input
                   type="number"
-                  min={20}
+                  min={10}
                   max={1000}
                   value={weddingGuests}
-                  onChange={(e) => setWeddingGuests(Number(e.target.value))}
+                  onChange={(e) => setWeddingGuests(Math.max(10, Number(e.target.value) || 10))}
                   className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
                 />
               </div>
@@ -861,7 +883,10 @@ export function LifeModule() {
               </p>
             </div>
             <span className="mod-soft rounded-full px-3 py-1 text-xs font-bold">
-              {lifeBookings.length} Active {lifeBookings.length === 1 ? "Pass" : "Passes"}
+              {(() => {
+                const activeCount = lifeBookings.filter((b) => b.status !== "Refunded").length;
+                return `${activeCount} Active ${activeCount === 1 ? "Pass" : "Passes"}`;
+              })()}
             </span>
           </div>
 

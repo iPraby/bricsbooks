@@ -519,8 +519,20 @@ export function GovModule() {
                   onChange={(e) => setPolicyCountry(e.target.value as BricsCountry)}
                   className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 font-semibold outline-none"
                 >
-                  {(["India", "China", "UAE", "Russia", "Brazil", "South Africa"] as BricsCountry[]).map(
-                    (c) => (
+                  {(
+                    [
+                      "India",
+                      "China",
+                      "Russia",
+                      "Brazil",
+                      "South Africa",
+                      "UAE",
+                      "Egypt",
+                      "Ethiopia",
+                      "Iran",
+                      "Saudi Arabia",
+                    ] as BricsCountry[]
+                  ).map((c) => (
                       <option key={c} value={c}>
                         {COUNTRY_FLAGS[c]} {c}
                       </option>

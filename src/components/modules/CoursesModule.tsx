@@ -50,6 +50,7 @@ export function CoursesModule() {
   const [tab, setTab] = useState<"catalog" | "studio" | "pathways">("catalog");
   const [schoolFilter, setSchoolFilter] = useState<"All" | UniversitySchool>("All");
   const [selectedCourseId, setSelectedCourseId] = useState(courses[0]?.id ?? "course-1");
+  const [sharedCertIds, setSharedCertIds] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (deepLink.selectedCourseId) {
@@ -206,7 +207,16 @@ export function CoursesModule() {
             <div className="space-y-3">
               {filteredCourses.length === 0 && (
                 <div className="brics-card rounded-2xl p-6 text-center text-xs text-[var(--text-secondary)]">
-                  No BricsLearn courses match your current faculty or search filter.
+                  <p>No BricsLearn courses match your current faculty or search filter.</p>
+                  {schoolFilter !== "All" && (
+                    <button
+                      type="button"
+                      onClick={() => setSchoolFilter("All")}
+                      className="mod-btn mt-3 rounded-xl px-3 py-1.5 text-xs font-semibold"
+                    >
+                      Show All Faculties
+                    </button>
+                  )}
                 </div>
               )}
               {filteredCourses.map((c) => {
@@ -365,16 +375,19 @@ export function CoursesModule() {
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
+                          disabled={Boolean(sharedCertIds[activeCourse.id])}
                           onClick={() => {
                             createPost(
                               `Earned my BricsID-Verified ${activeCourse.credentialType} in "${activeCourse.title}" from BricsLearn Open University! 🎓`,
                               "#CulturalExchange"
                             );
-                            awardXP(25);
+                            setSharedCertIds((prev) => ({ ...prev, [activeCourse.id]: true }));
                           }}
-                          className="mod-btn rounded-lg px-3 py-1 font-bold"
+                          className="mod-btn rounded-lg px-3 py-1 font-bold disabled:opacity-55"
                         >
-                          Share to BricsStream (+25 XP)
+                          {sharedCertIds[activeCourse.id]
+                            ? "Shared to BricsStream ✓"
+                            : "Share to BricsStream (+25 XP)"}
                         </button>
                         <span className="rounded-lg bg-amber-500 px-3 py-1 font-bold text-white">
                           VERIFIED
