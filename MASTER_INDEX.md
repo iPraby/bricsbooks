@@ -375,3 +375,17 @@
 | Document | Scope |
 | --- | --- |
 | [CHANGELOG.md](./CHANGELOG.md) | Grouped milestone release history (`v0.6.0` → `v0.1.0`) with commit hashes |
+
+---
+
+## 6. Work & Token Usage Ledger
+
+> **Rule:** After every discussion or implementation task, append one row here. Use exact token counts from the Antigravity usage/billing UI if available; otherwise mark `N/A (runtime not exposed)` or `~est. (~chars/4)` — never fabricate exact counts.
+
+| Date | Commit / Ref | Discussion / Work | Tokens Used (In / Out / Total) | Notes |
+| --- | --- | --- | --- | --- |
+| 2026-12-28 | `806d8cf`..`318a8af` | Initial Super-App + Passes 5–23 (Roles, Gov, Notifications, Talent, Escrow, Filters) | `N/A (pre-ledger)` | Compacted history; see [CHANGELOG.md](./CHANGELOG.md) |
+| 2026-12-28 | `0695874` | 6-Category Upgrade (i18n RTL, `⌘K` Palette, Tours, SVG visuals, QR vouchers, 0-lint refactor) | `N/A (runtime not exposed)` | 21 files, +4029/-1252 lines, deployed to `gh-pages` (`b9d1126`) |
+| 2026-12-29 | `334e54c` | Master Index system (`MASTER_INDEX.md`, `CHANGELOG.md`, `scripts/gen-index.mjs`, `AGENTS.md`) | `N/A (runtime not exposed)` | Created book index & AST auto-indexer |
+| 2026-12-29 | `HEAD` | Added Token & Work Ledger + always-on Workspace Rule & Skill pointing to `MASTER_INDEX.md` | `N/A (runtime not exposed)` | Auto-surfaced in every new Antigravity session |
+
