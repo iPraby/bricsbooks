@@ -15,6 +15,7 @@ import { useBrics } from "@/context/BricsContext";
 export function NewsModule() {
   const { news, quests, searchQuery, awardXP, createPost, openAiWithPrompt, showToast } = useBrics();
   const [catFilter, setCatFilter] = useState("All");
+  const [verdictFilter, setVerdictFilter] = useState("All");
   const [claimInput, setClaimInput] = useState("");
   const [rsvpEvents, setRsvpEvents] = useState<Record<string, boolean>>({});
   const [customCheckResult, setCustomCheckResult] = useState<{
@@ -26,9 +27,11 @@ export function NewsModule() {
 
   const q2Done = quests.find((q) => q.id === "q-2")?.completed ?? false;
   const categories = ["All", "Trade & Economy", "Energy & Infra", "Tech & AI"];
+  const verdicts = ["All", "Verified", "Mostly Accurate", "Mixed Context"];
 
   const filteredNews = news.filter((n) => {
     const matchCat = catFilter === "All" || n.category === catFilter;
+    const matchVerdict = verdictFilter === "All" || n.factCheck.verdict === verdictFilter;
     const q = searchQuery.toLowerCase();
     const matchSearch =
       !searchQuery.trim() ||
@@ -37,7 +40,7 @@ export function NewsModule() {
       n.region.toLowerCase().includes(q) ||
       n.category.toLowerCase().includes(q) ||
       n.aiNeutralSynthesis.toLowerCase().includes(q);
-    return matchCat && matchSearch;
+    return matchCat && matchVerdict && matchSearch;
   });
 
   const handleCustomFactCheck = (e: React.FormEvent) => {
@@ -91,21 +94,39 @@ export function NewsModule() {
             Compare Left / Center / Right & Regional coverage with instant AI claim verification
           </p>
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {categories.map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => setCatFilter(c)}
-              className={`rounded-full px-3 py-1 text-xs font-medium ${
-                catFilter === c
-                  ? "mod-btn"
-                  : "border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
-              }`}
-            >
-              {c}
-            </button>
-          ))}
+        <div className="flex flex-col items-end gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
+            {categories.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setCatFilter(c)}
+                className={`rounded-full px-3 py-1 text-xs font-medium ${
+                  catFilter === c
+                    ? "mod-btn"
+                    : "border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
+                }`}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {verdicts.map((v) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => setVerdictFilter(v)}
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                  verdictFilter === v
+                    ? "mod-soft mod-border border"
+                    : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+                }`}
+              >
+                {v === "All" ? "All Verdicts" : v}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -159,7 +180,19 @@ export function NewsModule() {
         <div className="space-y-4 lg:col-span-2">
           {filteredNews.length === 0 && (
             <div className="brics-card rounded-2xl p-6 text-center text-xs text-[var(--text-secondary)]">
-              No BricsPulse articles match your current category or search filter.
+              <p>No BricsPulse articles match your current category, verdict, or search filter.</p>
+              {(catFilter !== "All" || verdictFilter !== "All") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCatFilter("All");
+                    setVerdictFilter("All");
+                  }}
+                  className="mod-btn mt-3 rounded-xl px-3 py-1.5 text-xs font-semibold"
+                >
+                  Reset News Filters
+                </button>
+              )}
             </div>
           )}
           {filteredNews.map((article) => (
