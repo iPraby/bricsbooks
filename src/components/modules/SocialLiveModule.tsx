@@ -26,7 +26,7 @@ import {
   Globe,
 } from "lucide-react";
 import { useBrics } from "@/context/BricsContext";
-import { COUNTRY_FLAGS, INITIAL_COURSES, RETAIL_PRODUCTS, formatMoney } from "@/data/mockData";
+import { COUNTRY_FLAGS, FX_RATES, INITIAL_COURSES, RETAIL_PRODUCTS, formatMoney } from "@/data/mockData";
 import { BricsCountry } from "@/types/brics";
 
 interface CitizenProfileInfo {
@@ -177,6 +177,7 @@ export function SocialLiveModule() {
   const [hostRoomTitle, setHostRoomTitle] = useState("");
   const [hostRoomCat, setHostRoomCat] = useState<"Trade & B2B" | "Investor Pitch" | "Tech & AI" | "Live Cohort">("Trade & B2B");
   const [followedCreators, setFollowedCreators] = useState<Record<string, boolean>>({});
+  const [rewardedCreatorIds, setRewardedCreatorIds] = useState<Record<string, boolean>>({});
   const [creatorStudioOpen, setCreatorStudioOpen] = useState(false);
   const [creatorTitle, setCreatorTitle] = useState("");
   const [creatorNewFmt, setCreatorNewFmt] = useState<"Short Reel" | "Video" | "Micro-Thread">("Short Reel");
@@ -1495,39 +1496,56 @@ export function SocialLiveModule() {
             <h2 className="px-2 text-xs font-bold uppercase text-[var(--text-secondary)]">
               Conversations
             </h2>
-            {chats.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => {
-                  setActiveChatId(c.id);
-                  markChatRead(c.id);
-                }}
-                className={`flex w-full items-center justify-between rounded-xl p-3 text-left transition ${
-                  c.id === activeChat.id
-                    ? "mod-btn"
-                    : "hover:bg-[var(--bg-elevated)]"
-                }`}
-              >
-                <div>
-                  <div className="text-xs font-bold">
-                    {COUNTRY_FLAGS[c.country]} {c.contactName}
+            {(() => {
+              const q = searchQuery.toLowerCase();
+              const filteredChats = chats.filter(
+                (c) =>
+                  !searchQuery.trim() ||
+                  c.contactName.toLowerCase().includes(q) ||
+                  c.country.toLowerCase().includes(q) ||
+                  c.contactRole.toLowerCase().includes(q)
+              );
+              if (filteredChats.length === 0) {
+                return (
+                  <p className="px-2 py-4 text-center text-xs text-[var(--text-secondary)]">
+                    No conversations match your search.
+                  </p>
+                );
+              }
+              return filteredChats.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveChatId(c.id);
+                    markChatRead(c.id);
+                  }}
+                  className={`flex w-full items-center justify-between rounded-xl p-3 text-left transition ${
+                    c.id === activeChat.id
+                      ? "mod-btn"
+                      : "hover:bg-[var(--bg-elevated)]"
+                  }`}
+                >
+                  <div>
+                    <div className="text-xs font-bold">
+                      {COUNTRY_FLAGS[c.country]} {c.contactName}
+                    </div>
+                    <div
+                      className={`text-[11px] ${
+                        c.id === activeChat.id ? "text-teal-100" : "text-[var(--text-secondary)]"
+                      }`}
+                    >
+                      {c.contactRole}
+                    </div>
                   </div>
-                  <div
-                    className={`text-[11px] ${
-                      c.id === activeChat.id ? "text-teal-100" : "text-[var(--text-secondary)]"
-                    }`}
-                  >
-                    {c.contactRole}
-                  </div>
-                </div>
-                {c.unread > 0 && (
-                  <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white">
-                    {c.unread}
-                  </span>
-                )}
-              </button>
-            ))}
+                  {c.unread > 0 && (
+                    <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                      {c.unread}
+                    </span>
+                  )}
+                </button>
+              ));
+            })()}
           </div>
 
           <div className="flex h-[460px] flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 lg:col-span-2">
@@ -1545,12 +1563,12 @@ export function SocialLiveModule() {
                 <button
                   type="button"
                   onClick={() => {
-                    const quickAmt = currency === "INR" ? 1000 : currency === "RUB" ? 1000 : 50;
+                    const quickAmt = Math.max(10, Math.round(12 * FX_RATES[currency]));
                     sendP2P(activeChat.contactName, quickAmt, currency);
                   }}
                   className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
                 >
-                  Quick Pay ({currency})
+                  Quick Pay ({Math.max(10, Math.round(12 * FX_RATES[currency])).toLocaleString()} {currency})
                 </button>
                 <button
                   type="button"
@@ -1664,7 +1682,17 @@ export function SocialLiveModule() {
             tipBase: 2,
             affiliateProdId: "b2c-5",
           },
-        ].filter((c) => creatorFormat === "All" || c.format === creatorFormat);
+        ].filter((c) => {
+          const matchFmt = creatorFormat === "All" || c.format === creatorFormat;
+          const q = searchQuery.toLowerCase();
+          const matchSearch =
+            !searchQuery.trim() ||
+            c.title.toLowerCase().includes(q) ||
+            c.name.toLowerCase().includes(q) ||
+            c.country.toLowerCase().includes(q) ||
+            c.handle.toLowerCase().includes(q);
+          return matchFmt && matchSearch;
+        });
 
         return (
           <div className="space-y-4">
@@ -1764,9 +1792,16 @@ export function SocialLiveModule() {
               </form>
             )}
 
+            {creators.length === 0 ? (
+              <div className="brics-card rounded-2xl p-6 text-center text-xs text-[var(--text-secondary)]">
+                No BricsCreators reels, videos, or threads match your current filter.
+              </div>
+            ) : (
             <div className="grid gap-4 lg:grid-cols-3">
               {creators.map((cr) => {
                 const isFollowing = Boolean(followedCreators[cr.id]);
+                const alreadyRewarded = Boolean(rewardedCreatorIds[cr.id]);
+                const linkedProd = RETAIL_PRODUCTS.find((p) => p.id === cr.affiliateProdId);
                 return (
                 <div key={cr.id} className="brics-card flex flex-col justify-between rounded-2xl p-4">
                   <div>
@@ -1795,12 +1830,15 @@ export function SocialLiveModule() {
                         type="button"
                         onClick={() => {
                           setFollowedCreators((prev) => ({ ...prev, [cr.id]: !isFollowing }));
-                          if (!isFollowing) awardXP(10);
-                          showToast(
-                            isFollowing
-                              ? `Unfollowed ${cr.name}`
-                              : `Following ${cr.name} (+10 XP)`
-                          );
+                          if (!isFollowing && !alreadyRewarded) {
+                            setRewardedCreatorIds((prev) => ({ ...prev, [cr.id]: true }));
+                            awardXP(10);
+                            showToast(`Following ${cr.name} (+10 XP)`);
+                          } else {
+                            showToast(
+                              isFollowing ? `Unfollowed ${cr.name}` : `Following ${cr.name}`
+                            );
+                          }
                         }}
                         className={`rounded-lg px-2 py-0.5 text-[11px] font-semibold ${
                           isFollowing ? "mod-soft" : "border border-[var(--border-subtle)]"
@@ -1825,16 +1863,18 @@ export function SocialLiveModule() {
                     </button>
                     <button
                       type="button"
+                      title={linkedProd ? `Add ${linkedProd.title} to Cart` : "Add linked product"}
                       onClick={() => addToCart(cr.affiliateProdId)}
                       className="rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-xs font-semibold hover:mod-border"
                     >
-                      Shop Tag
+                      {linkedProd ? `Shop: ${linkedProd.title.split(" ")[0]}` : "Shop Tag"}
                     </button>
                   </div>
                 </div>
                 );
               })}
             </div>
+            )}
           </div>
         );
       })()}

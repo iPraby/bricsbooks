@@ -387,12 +387,18 @@ export function IdentityWalletModule() {
                 </div>
                 <input
                   type="number"
+                  min={1}
                   value={swapAmt}
-                  onChange={(e) => setSwapAmt(Number(e.target.value))}
+                  onChange={(e) => setSwapAmt(Math.max(0, Number(e.target.value)))}
                   className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2"
                 />
-                <div className="rounded-xl bg-[var(--bg-elevated)] p-2.5 text-[11px]">
-                  You receive: <strong>{estSwapOut.toLocaleString()} {swapTo}</strong> (0% spread)
+                <div className="flex items-center justify-between rounded-xl bg-[var(--bg-elevated)] p-2.5 text-[11px]">
+                  <span>
+                    You receive: <strong>{estSwapOut.toLocaleString()} {swapTo}</strong> (0% spread)
+                  </span>
+                  <span className="text-[var(--text-secondary)]">
+                    Bal: {CURRENCY_SYMBOLS[swapFrom]}{Math.round(walletBalances[swapFrom]).toLocaleString()}
+                  </span>
                 </div>
                 <button
                   type="button"
@@ -421,8 +427,9 @@ export function IdentityWalletModule() {
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     type="number"
+                    min={1}
                     value={p2pAmount}
-                    onChange={(e) => setP2pAmount(Number(e.target.value))}
+                    onChange={(e) => setP2pAmount(Math.max(0, Number(e.target.value)))}
                     className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2"
                   />
                   <select
@@ -457,8 +464,9 @@ export function IdentityWalletModule() {
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     type="number"
+                    min={1}
                     value={topupAmt}
-                    onChange={(e) => setTopupAmt(Number(e.target.value))}
+                    onChange={(e) => setTopupAmt(Math.max(0, Number(e.target.value)))}
                     className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2"
                   />
                   <select
@@ -506,47 +514,57 @@ export function IdentityWalletModule() {
               </div>
             </div>
             <div className="mt-3 divide-y divide-[var(--border-subtle)] text-xs">
-              {transactions
-                .filter((tx) => txFilter === "All" || tx.type === txFilter)
-                .map((tx) => (
-                <div key={tx.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                  <div>
-                    <div className="font-semibold">{tx.title}</div>
-                    <div className="text-[11px] text-[var(--text-secondary)]">
-                      {tx.type} • {tx.timestamp} •{" "}
-                      <span
-                        className={
-                          tx.status === "Escrow Held"
-                            ? "font-semibold text-amber-600 dark:text-amber-400"
-                            : ""
-                        }
+              {(() => {
+                const filteredTx = transactions.filter(
+                  (tx) => txFilter === "All" || tx.type === txFilter
+                );
+                if (filteredTx.length === 0) {
+                  return (
+                    <div className="py-6 text-center text-[var(--text-secondary)]">
+                      No {txFilter} transactions yet.
+                    </div>
+                  );
+                }
+                return filteredTx.map((tx) => (
+                  <div key={tx.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                    <div>
+                      <div className="font-semibold">{tx.title}</div>
+                      <div className="text-[11px] text-[var(--text-secondary)]">
+                        {tx.type} • {tx.timestamp} •{" "}
+                        <span
+                          className={
+                            tx.status === "Escrow Held"
+                              ? "font-semibold text-amber-600 dark:text-amber-400"
+                              : ""
+                          }
+                        >
+                          {tx.status}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      {tx.status === "Escrow Held" && (
+                        <button
+                          type="button"
+                          onClick={() => releaseEscrowTransaction(tx.id)}
+                          className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
+                        >
+                          Release Escrow (+25 XP)
+                        </button>
+                      )}
+                      <div
+                        className={`font-bold ${
+                          tx.type === "Debit" ? "text-rose-500" : "text-emerald-600 dark:text-emerald-400"
+                        }`}
                       >
-                        {tx.status}
-                      </span>
+                        {tx.type === "Debit" ? "-" : "+"}
+                        {CURRENCY_SYMBOLS[tx.currency]}
+                        {tx.amount.toLocaleString()}
+                      </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2.5">
-                    {tx.status === "Escrow Held" && (
-                      <button
-                        type="button"
-                        onClick={() => releaseEscrowTransaction(tx.id)}
-                        className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
-                      >
-                        Release Escrow (+25 XP)
-                      </button>
-                    )}
-                    <div
-                      className={`font-bold ${
-                        tx.type === "Debit" ? "text-rose-500" : "text-emerald-600 dark:text-emerald-400"
-                      }`}
-                    >
-                      {tx.type === "Debit" ? "-" : "+"}
-                      {CURRENCY_SYMBOLS[tx.currency]}
-                      {tx.amount.toLocaleString()}
-                    </div>
-                  </div>
-                </div>
-              ))}
+                ));
+              })()}
             </div>
           </div>
         </div>
@@ -568,10 +586,13 @@ export function IdentityWalletModule() {
             </p>
             <button
               type="button"
+              disabled={xp < 500}
               onClick={redeemXpToWallet}
-              className="mt-4 w-full rounded-xl bg-amber-500 py-2.5 text-xs font-bold text-slate-950 hover:bg-amber-400"
+              className="mt-4 w-full rounded-xl bg-amber-500 py-2.5 text-xs font-bold text-slate-950 hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Redeem 500 XP → {formatMoney(1000 / FX_RATES.INR, currency)} Wallet Credit
+              {xp < 500
+                ? `Need ${500 - xp} more XP to Redeem (${formatMoney(1000 / FX_RATES.INR, currency)})`
+                : `Redeem 500 XP → ${formatMoney(1000 / FX_RATES.INR, currency)} Wallet Credit`}
             </button>
           </div>
 
