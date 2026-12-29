@@ -40,6 +40,7 @@ export function CommerceModule() {
   const {
     currency,
     searchQuery,
+    cart,
     addToCart,
     retailOrders,
     advanceOrderStatus,
@@ -278,16 +279,19 @@ export function CommerceModule() {
                     <div className="flex-1 rounded-xl border border-rose-500/40 bg-rose-500/10 py-2 text-center text-xs font-bold text-rose-700 dark:text-rose-300">
                       Restricted in {bricsId.country}
                     </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => addToCart(prod.id)}
-                      className="mod-btn inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold"
-                    >
-                      <ShoppingCart className="h-3.5 w-3.5" />
-                      <span>Add to Cart</span>
-                    </button>
-                  )}
+                  ) : (() => {
+                    const inCartQty = cart.find((i) => i.productId === prod.id)?.quantity ?? 0;
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => addToCart(prod.id)}
+                        className="mod-btn inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold"
+                      >
+                        <ShoppingCart className="h-3.5 w-3.5" />
+                        <span>{inCartQty > 0 ? `In Cart (${inCartQty}) • Add +1` : "Add to Cart"}</span>
+                      </button>
+                    );
+                  })()}
                   <button
                     type="button"
                     onClick={() =>
@@ -304,7 +308,19 @@ export function CommerceModule() {
           </div>
           {filteredRetail.length === 0 && (
             <div className="brics-card rounded-2xl p-6 text-center text-xs text-[var(--text-secondary)]">
-              No BricsMart products match your current category, origin, or search filter.
+              <p>No BricsMart products match your current category, origin, or search filter.</p>
+              {(catFilter !== "All" || countryFilter !== "All") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCatFilter("All");
+                    setCountryFilter("All");
+                  }}
+                  className="mod-btn mt-3 rounded-xl px-3 py-1.5 text-xs font-semibold"
+                >
+                  Reset Retail Filters
+                </button>
+              )}
             </div>
           )}
 
