@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Sparkles, X, Send, Bot, Cpu, ArrowRight } from "lucide-react";
 import { useBrics } from "@/context/BricsContext";
 import { formatMoney } from "@/data/mockData";
@@ -102,14 +102,76 @@ export function AiCopilotDrawer() {
     },
   ]);
 
+  const handleSend = useCallback(
+    async (customText?: string) => {
+      const query = (customText ?? input).trim();
+      if (!query || loading) return;
+      if (!customText) setInput("");
+
+      const userMsg: AiMessage = { id: `u-${Date.now()}`, role: "user", text: query };
+      setMessages((prev) => [...prev, userMsg]);
+      setLoading(true);
+
+      try {
+        if (geminiApiKey.trim()) {
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+              geminiApiKey.trim()
+            )}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [
+                  {
+                    parts: [
+                      {
+                        text: `You are BricsAI inside Bricsbooks.com (active module: ${activeSection}, currency: ${currency}). Give a concise, helpful response (max 100 words) to: ${query}`,
+                      },
+                    ],
+                  },
+                ],
+              }),
+            }
+          );
+          if (res.ok) {
+            const data = await res.json();
+            const reply =
+              data?.candidates?.[0]?.content?.parts?.[0]?.text ??
+              generateSmartMockResponse(query, activeSection, currency, xp);
+            setMessages((prev) => [
+              ...prev,
+              { id: `a-${Date.now()}`, role: "assistant", text: reply },
+            ]);
+            setLoading(false);
+            return;
+          }
+        }
+      } catch {
+        // Fallback seamlessly to smart mock AI
+      }
+
+      setTimeout(() => {
+        const reply = generateSmartMockResponse(query, activeSection, currency, xp);
+        setMessages((prev) => [
+          ...prev,
+          { id: `a-${Date.now()}`, role: "assistant", text: reply },
+        ]);
+        setLoading(false);
+      }, 320);
+    },
+    [activeSection, currency, geminiApiKey, input, loading, xp]
+  );
+
   useEffect(() => {
     if (aiPromptSeed && aiDrawerOpen) {
       const seed = aiPromptSeed;
       clearAiPromptSeed();
-      handleSend(seed);
+      queueMicrotask(() => {
+        void handleSend(seed);
+      });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aiPromptSeed, aiDrawerOpen]);
+  }, [aiPromptSeed, aiDrawerOpen, clearAiPromptSeed, handleSend]);
 
   useEffect(() => {
     if (!aiDrawerOpen) return;
@@ -119,64 +181,6 @@ export function AiCopilotDrawer() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [aiDrawerOpen, setAiDrawerOpen]);
-
-  const handleSend = async (customText?: string) => {
-    const query = (customText ?? input).trim();
-    if (!query || loading) return;
-    if (!customText) setInput("");
-
-    const userMsg: AiMessage = { id: `u-${Date.now()}`, role: "user", text: query };
-    setMessages((prev) => [...prev, userMsg]);
-    setLoading(true);
-
-    try {
-      if (geminiApiKey.trim()) {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-            geminiApiKey.trim()
-          )}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [
-                {
-                  parts: [
-                    {
-                      text: `You are BricsAI inside Bricsbooks.com (active module: ${activeSection}, currency: ${currency}). Give a concise, helpful response (max 100 words) to: ${query}`,
-                    },
-                  ],
-                },
-              ],
-            }),
-          }
-        );
-        if (res.ok) {
-          const data = await res.json();
-          const reply =
-            data?.candidates?.[0]?.content?.parts?.[0]?.text ??
-            generateSmartMockResponse(query, activeSection, currency, xp);
-          setMessages((prev) => [
-            ...prev,
-            { id: `a-${Date.now()}`, role: "assistant", text: reply },
-          ]);
-          setLoading(false);
-          return;
-        }
-      }
-    } catch {
-      // Fallback seamlessly to smart mock AI
-    }
-
-    setTimeout(() => {
-      const reply = generateSmartMockResponse(query, activeSection, currency, xp);
-      setMessages((prev) => [
-        ...prev,
-        { id: `a-${Date.now()}`, role: "assistant", text: reply },
-      ]);
-      setLoading(false);
-    }, 320);
-  };
 
   if (!aiDrawerOpen) return null;
 

@@ -10,6 +10,15 @@
   --text-secondary: light-dark(#475569, #94a3b8);
   --border-subtle: light-dark(#dbe4f0, #1f2d47);
 
+  /* Valid light-dark() color pairs for card shadows */
+  --card-shadow-a: light-dark(rgba(15, 23, 42, 0.06), rgba(0, 0, 0, 0.36));
+  --card-shadow-b: light-dark(rgba(15, 23, 42, 0.05), rgba(0, 0, 0, 0.25));
+
+  /* Scrollbar colors */
+  --scrollbar-track: light-dark(transparent, transparent);
+  --scrollbar-thumb: light-dark(#94a3b8, #475569);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+
   /* Default module theme tokens (overridden by [data-module]) */
   --mod-primary: #0284c7;
   --mod-primary-hover: #0369a1;
@@ -17,6 +26,8 @@
   --mod-canvas: light-dark(rgba(224, 242, 254, 0.55), rgba(14, 165, 233, 0.07));
   --mod-border: light-dark(rgba(2, 132, 199, 0.28), rgba(56, 189, 248, 0.3));
   --mod-text: light-dark(#0369a1, #38bdf8);
+
+  accent-color: var(--mod-primary);
 }
 
 [data-module="social"] {
@@ -120,10 +131,7 @@ body {
 .brics-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--mod-border);
-  box-shadow: light-dark(
-    0 2px 6px rgba(15, 23, 42, 0.05), 0 8px 24px rgba(15, 23, 42, 0.04),
-    0 4px 16px rgba(0, 0, 0, 0.35)
-  );
+  box-shadow: 0 2px 6px var(--card-shadow-a), 0 8px 24px var(--card-shadow-b);
   transition: transform 160ms ease, box-shadow 160ms ease, border-color 180ms ease;
 }
 
@@ -157,19 +165,85 @@ body {
   background: linear-gradient(90deg, #f59e0b 0%, #10b981 25%, #0ea5e9 50%, #6366f1 75%, #ec4899 100%);
 }
 
+/* Native modal dialog scroll containment */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
 dialog::backdrop {
   background-color: rgba(2, 6, 23, 0.65);
   backdrop-filter: blur(6px);
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* Accessible focus rings */
+:where(a:any-link, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--mod-primary);
+  outline-offset: 2px;
 }
-::-webkit-scrollbar-track {
-  background: transparent;
+
+/* Visually hidden utility (skip links, SR-only labels) */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
 }
-::-webkit-scrollbar-thumb {
-  background: light-dark(#cbd5e1, #334155);
-  border-radius: 9999px;
+
+/* Legacy scrollbar fallback for browsers lacking scrollbar-color */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Clean printing for QR passes, receipts, and certificates */
+@media print {
+  header,
+  aside,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  dialog[data-voucher-modal="true"] {
+    position: static !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    margin: 0 !important;
+  }
+  dialog::backdrop {
+    display: none !important;
+  }
 }

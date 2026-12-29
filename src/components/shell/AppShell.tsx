@@ -26,11 +26,17 @@ import {
   Plus,
   Minus,
   Bell,
+  Compass,
+  Languages,
 } from "lucide-react";
 import { useBrics } from "@/context/BricsContext";
-import { CurrencyCode, PrimarySection, UserRole } from "@/types/brics";
+import { BricsLanguage, CurrencyCode, PrimarySection, UserRole } from "@/types/brics";
 import { CURRENCY_SYMBOLS, FX_RATES, RETAIL_PRODUCTS, formatMoney } from "@/data/mockData";
+import { LANGUAGES, getLanguageDir, getTranslations } from "@/data/i18n";
 import { AiCopilotDrawer } from "./AiCopilotDrawer";
+import { CommandPalette } from "./CommandPalette";
+import { DEMO_TOURS, GuidedTourBar } from "./GuidedTourBar";
+import { PassVoucherModal } from "@/components/modals/PassVoucherModal";
 
 const NAV_ITEMS: {
   id: PrimarySection;
@@ -138,76 +144,106 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     geminiApiKey,
     setGeminiApiKey,
     resetDemo,
-    toastMessage,
+    language,
+    setLanguage,
+    toasts,
+    dismissToast,
+    startTour,
   } = useBrics();
 
+  const t = getTranslations(language);
   const settingsDialogRef = useRef<HTMLDialogElement>(null);
   const cartDialogRef = useRef<HTMLDialogElement>(null);
   const notifDialogRef = useRef<HTMLDialogElement>(null);
+  const toursDialogRef = useRef<HTMLDialogElement>(null);
+  const commandPaletteOpenRef = useRef<(() => void) | null>(null);
   const [themePref, setThemePref] = useState<"light dark" | "light" | "dark">("light");
 
+  // Hydrate theme preference asynchronously to avoid cascading renders in effect
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("color-scheme");
-      if (saved === "light" || saved === "dark") {
-        setThemePref(saved);
-      } else if (saved === "system") {
-        setThemePref("light dark");
-      } else {
-        setThemePref("light");
+    queueMicrotask(() => {
+      try {
+        const saved = localStorage.getItem("color-scheme");
+        if (saved === "light" || saved === "dark") {
+          setThemePref(saved);
+        } else if (saved === "system") {
+          setThemePref("light dark");
+        }
+      } catch {
+        // ignore storage errors
       }
-    } catch {
-      // ignore
-    }
+    });
   }, []);
 
-  // Safari fallback for <dialog closedby="any">
+  // Apply color-scheme, data-theme, lang, and dir to <html> cleanly inside effect
+  useEffect(() => {
+    const syncHtmlAttributes = () => {
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      if (meta) meta.setAttribute("content", themePref);
+      const resolved =
+        themePref === "light dark"
+          ? window.matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light"
+          : themePref;
+      document.documentElement.setAttribute("data-theme", resolved);
+      document.documentElement.style.setProperty("color-scheme", themePref);
+      document.documentElement.setAttribute("lang", language);
+      document.documentElement.setAttribute("dir", getLanguageDir(language));
+    };
+
+    syncHtmlAttributes();
+    if (themePref !== "light dark") return;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    mq.addEventListener("change", syncHtmlAttributes);
+    return () => mq.removeEventListener("change", syncHtmlAttributes);
+  }, [themePref, language]);
+
+  // Safari fallback for <dialog closedby="any"> using pointerdown + pointerup outside rect
   useEffect(() => {
     const attachFallback = (dialog: HTMLDialogElement | null) => {
       if (!dialog || "closedBy" in HTMLDialogElement.prototype) return;
-      const handler = (event: MouseEvent) => {
-        if (event.target !== dialog) return;
+      let pressedOutside = false;
+      const isOutside = (e: PointerEvent) => {
         const rect = dialog.getBoundingClientRect();
-        const inside =
-          rect.top <= event.clientY &&
-          event.clientY <= rect.top + rect.height &&
-          rect.left <= event.clientX &&
-          event.clientX <= rect.left + rect.width;
-        if (!inside) dialog.close();
+        return (
+          e.clientX < rect.left ||
+          e.clientX > rect.right ||
+          e.clientY < rect.top ||
+          e.clientY > rect.bottom
+        );
       };
-      dialog.addEventListener("click", handler);
-      return () => dialog.removeEventListener("click", handler);
+      const onDown = (e: PointerEvent) => {
+        pressedOutside = isOutside(e);
+      };
+      const onUp = (e: PointerEvent) => {
+        if (pressedOutside && isOutside(e)) dialog.close();
+      };
+      dialog.addEventListener("pointerdown", onDown);
+      dialog.addEventListener("pointerup", onUp);
+      return () => {
+        dialog.removeEventListener("pointerdown", onDown);
+        dialog.removeEventListener("pointerup", onUp);
+      };
     };
     const c1 = attachFallback(settingsDialogRef.current);
     const c2 = attachFallback(cartDialogRef.current);
     const c3 = attachFallback(notifDialogRef.current);
+    const c4 = attachFallback(toursDialogRef.current);
     return () => {
       c1?.();
       c2?.();
       c3?.();
+      c4?.();
     };
   }, []);
 
   const applyTheme = (next: "light dark" | "light" | "dark") => {
     setThemePref(next);
-    const meta = document.querySelector('meta[name="color-scheme"]');
-    if (meta) meta.setAttribute("content", next);
-    const resolved =
-      next === "light dark"
-        ? window.matchMedia("(prefers-color-scheme: dark)").matches
-          ? "dark"
-          : "light"
-        : next;
-    document.documentElement.dataset.theme = resolved;
-    document.documentElement.style.colorScheme = next;
     try {
-      if (next === "light dark") {
-        localStorage.setItem("color-scheme", "system");
-      } else {
-        localStorage.setItem("color-scheme", next);
-      }
+      localStorage.setItem("color-scheme", next === "light dark" ? "system" : next);
     } catch {
-      // ignore
+      // ignore storage errors
     }
   };
 
@@ -220,6 +256,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <a href="#main-content" className="visually-hidden">
+        {t.skipToContent}
+      </a>
       {/* Top Bar */}
       <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur">
         <div className="brics-ribbon h-1 w-full" />
@@ -238,11 +277,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <div className="flex items-center gap-1.5 text-sm font-bold tracking-tight">
                   <span>Bricsbooks.com</span>
                   <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400">
-                    SUPER-APP
+                    {t.superApp}
                   </span>
                 </div>
                 <p className="text-[11px] text-[var(--text-secondary)]">
-                  Social • Trade • AI News • Academy • ID • Pay
+                  {t.tagline}
                 </p>
               </div>
             </button>
@@ -250,34 +289,43 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Global AI Search (Desktop) */}
           <div className="relative hidden max-w-md flex-1 md:block">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[var(--text-secondary)]" />
+            <Search className="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-[var(--text-secondary)]" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="AI Search across posts, B2B/B2C, news, courses, deals..."
-              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] py-2 pl-9 pr-8 text-xs outline-none focus:border-teal-600"
+              placeholder={t.searchPlaceholder}
+              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] py-2 ps-9 pe-20 text-xs outline-none focus:border-teal-600"
             />
-            {searchQuery && (
+            {searchQuery ? (
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
-                aria-label="Clear search"
-                className="absolute right-2.5 top-2 rounded p-0.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                aria-label={t.clear}
+                className="absolute end-12 top-2 rounded p-0.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
-            )}
+            ) : null}
+            <button
+              type="button"
+              onClick={() => commandPaletteOpenRef.current?.()}
+              aria-label="Open Command Palette"
+              title="Open Command Palette (Ctrl/Cmd + K)"
+              className="absolute end-2 top-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--text-secondary)] hover:border-teal-600 hover:text-[var(--text-primary)]"
+            >
+              {t.commandKHint}
+            </button>
           </div>
 
           {/* Right Controls */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             {/* Gamification XP Pill */}
             <button
               type="button"
               onClick={() => navigateTo("identity", { identityTab: "gamification" })}
               title="Gamification Level & Quests"
-              className="hidden items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-medium hover:border-amber-500 lg:inline-flex"
+              className="hidden items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-medium hover:border-amber-500 xl:inline-flex"
             >
               <Trophy className="h-3.5 w-3.5 text-amber-500" />
               <span>Lvl {level}</span>
@@ -290,7 +338,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => navigateTo("identity", { identityTab: "wallet" })}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-semibold hover:border-teal-600"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-semibold hover:border-teal-600"
             >
               <Wallet className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
               <span>
@@ -304,7 +352,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-label="Active Currency"
               value={currency}
               onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-1.5 text-xs font-medium outline-none"
+              className="min-h-10 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-1.5 text-xs font-medium outline-none"
             >
               {CURRENCIES.map((c) => (
                 <option key={c} value={c}>
@@ -313,16 +361,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               ))}
             </select>
 
+            {/* Language Switcher */}
+            <label className="hidden min-h-10 items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 text-xs font-medium sm:inline-flex">
+              <Languages className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
+              <select
+                aria-label={t.languageLabel}
+                value={language}
+                onChange={(e) => setLanguage(e.target.value as BricsLanguage)}
+                className="bg-transparent py-1.5 text-xs font-medium outline-none"
+              >
+                {LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
             {/* Role Switcher */}
             <select
               aria-label="Demo Persona Role"
               value={role}
               onChange={(e) => setRole(e.target.value as UserRole)}
-              className="hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-1.5 text-xs font-medium outline-none sm:block"
+              className="hidden min-h-10 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-1.5 text-xs font-medium outline-none lg:block"
             >
               {ROLES.map((r) => (
                 <option key={r} value={r}>
-                  Role: {r}{offboardedRoles[r] ? " (Offboarded)" : ""}
+                  {t.roles[r]}{offboardedRoles[r] ? " (Offboarded)" : ""}
                 </option>
               ))}
             </select>
@@ -331,7 +396,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => navigateTo("identity", { identityTab: "id" })}
-              className={`hidden items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold xl:inline-flex ${
+              className={`hidden items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold 2xl:inline-flex ${
                 bricsId.kycStatus === "Verified"
                   ? "bg-emerald-600/15 text-emerald-700 dark:text-emerald-400"
                   : "bg-amber-500/15 text-amber-700 dark:text-amber-400"
@@ -341,16 +406,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span>BricsID: {bricsId.kycStatus}</span>
             </button>
 
+            {/* Demo Tours Button */}
+            <button
+              type="button"
+              onClick={() => toursDialogRef.current?.showModal()}
+              className="hidden min-h-10 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-semibold hover:border-teal-600 md:inline-flex"
+              aria-label={t.demoTours}
+              title={t.demoTours}
+            >
+              <Compass className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+              <span className="hidden xl:inline">{t.demoTours}</span>
+            </button>
+
             {/* Notifications Button */}
             <button
               type="button"
               onClick={() => notifDialogRef.current?.showModal()}
-              className="relative rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2 hover:border-teal-600"
-              aria-label="Open Notifications"
+              className="relative flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2 hover:border-teal-600"
+              aria-label={t.notifications}
             >
               <Bell className="h-4 w-4" />
               {notifications.filter((n) => !n.read).length > 0 && (
-                <span className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-rose-600 text-[10px] font-bold text-white">
+                <span className="absolute -end-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-600 text-[10px] font-bold text-white">
                   {notifications.filter((n) => !n.read).length}
                 </span>
               )}
@@ -360,12 +437,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => cartDialogRef.current?.showModal()}
-              className="relative rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2 hover:border-teal-600"
-              aria-label="Open Cart"
+              className="relative flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2 hover:border-teal-600"
+              aria-label={t.cart}
             >
               <ShoppingCart className="h-4 w-4" />
               {cartCount > 0 && (
-                <span className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-teal-600 text-[10px] font-bold text-white">
+                <span className="absolute -end-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-teal-600 text-[10px] font-bold text-white">
                   {cartCount}
                 </span>
               )}
@@ -375,18 +452,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setAiDrawerOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-teal-500 via-emerald-500 to-sky-600 px-3 py-1.5 text-xs font-semibold text-white shadow-md shadow-teal-600/20 hover:opacity-95"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-gradient-to-r from-teal-500 via-emerald-500 to-sky-600 px-3 py-1.5 text-xs font-semibold text-white shadow-md shadow-teal-600/20 hover:opacity-95"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">BricsAI</span>
+              <span className="hidden sm:inline">{t.aiLabel}</span>
             </button>
 
             {/* Settings Modal Trigger */}
             <button
               type="button"
               onClick={() => settingsDialogRef.current?.showModal()}
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2 hover:border-teal-600"
-              aria-label="Settings and Theme"
+              className="flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2 hover:border-teal-600"
+              aria-label={t.settings}
             >
               <Settings className="h-4 w-4" />
             </button>
@@ -394,25 +471,43 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
         {/* Mobile AI Search */}
         <div className="border-t border-[var(--border-subtle)] px-4 py-2 md:hidden">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[var(--text-secondary)]" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search posts, products, news, courses..."
-              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] py-1.5 pl-8 pr-8 text-xs outline-none focus:border-teal-600"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                aria-label="Clear mobile search"
-                className="absolute right-2.5 top-1.5 rounded p-0.5 text-[var(--text-secondary)]"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute start-3 top-2.5 h-3.5 w-3.5 text-[var(--text-secondary)]" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t.searchMobilePlaceholder}
+                className="min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] py-1.5 ps-8 pe-8 text-xs outline-none focus:border-teal-600"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label={t.clear}
+                  className="absolute end-2 top-2 rounded p-1 text-[var(--text-secondary)]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => commandPaletteOpenRef.current?.()}
+              aria-label="Open Command Palette"
+              className="min-h-10 shrink-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs font-semibold text-[var(--text-secondary)]"
+            >
+              {t.commandKHint}
+            </button>
+            <button
+              type="button"
+              onClick={() => toursDialogRef.current?.showModal()}
+              aria-label={t.demoTours}
+              className="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-sky-600 dark:text-sky-400"
+            >
+              <Compass className="h-4 w-4" />
+            </button>
           </div>
         </div>
       </header>
@@ -452,21 +547,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         key={item.id}
                         type="button"
                         onClick={() => setActiveSection(item.id)}
-                        className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left transition ${
+                        className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-start transition ${
                           active ? item.activeBg : "hover:bg-[var(--bg-surface)]"
                         }`}
                       >
                         <Icon className={`h-5 w-5 shrink-0 ${active ? "text-white" : item.iconColor}`} />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-1 text-sm font-semibold">
-                            <span className="truncate">{item.label}</span>
+                            <span className="truncate">{t.nav[item.id].label}</span>
                             {isPrimary && (
                               <span
                                 className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
                                   active ? "bg-white/20 text-white" : "mod-soft"
                                 }`}
                               >
-                                {role}
+                                {t.roles[role]}
                               </span>
                             )}
                           </div>
@@ -475,7 +570,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                               active ? "text-white/85" : "text-[var(--text-secondary)]"
                             }`}
                           >
-                            {item.sublabel}
+                            {t.nav[item.id].sublabel}
                           </div>
                         </div>
                       </button>
@@ -485,15 +580,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   {/* Sidebar Role & BricsID Quick Card */}
                   <div className="brics-card mt-4 space-y-2.5 rounded-2xl p-3.5">
                     <div className="flex items-center justify-between text-xs font-bold">
-                      <span>{role} Focus</span>
+                      <span>{t.roles[role]} Focus</span>
                       <span className="mod-text">Lvl {level} • {xp} XP</span>
                     </div>
                     <p className="text-[11px] text-[var(--text-secondary)]">
-                      {role === "Citizen" && "Social networking, cultural exchange, BricsCare & BricsTrip."}
-                      {role === "Merchant" && "Export-Import AI Rating, BricsTrade RFQs & BricsFreight."}
-                      {role === "Educator" && "Open Faculty Studio, AI 6-lang dubs & Live Campus."}
-                      {role === "Investor" && "AI Due-Diligence, Deal Rooms & BricsMeet Pitch Rooms."}
-                      {role === "Government" && "G2B Tenders, e-Visa & Customs approvals, & Townhalls."}
+                      {t.roleFocus[role]}
                     </p>
                     <div className="border-t border-[var(--border-subtle)] pt-2">
                       <div className="flex items-center justify-between text-xs font-semibold">
@@ -512,20 +603,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </aside>
 
               {/* Active Module Content (Middle + Right Side) */}
-              <main className="mod-workspace min-w-0 flex-1 overflow-x-hidden rounded-3xl p-3 sm:p-5">
+              <main
+                id="main-content"
+                tabIndex={-1}
+                className="mod-workspace min-w-0 flex-1 overflow-x-hidden rounded-3xl p-3 outline-none sm:p-5"
+              >
                 <div className="brics-card mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-xs">
                   <div className="flex items-center gap-2">
                     <span className="mod-soft rounded-lg px-2 py-0.5 font-bold">
                       {role === "Government"
                         ? `Gov: ${bricsId.govDepartment ?? "Commerce & Customs"}`
-                        : `${role} Mode`}
+                        : `${t.roles[role]} Mode`}
                     </span>
                     <span className="text-[var(--text-secondary)]">
-                      {role === "Citizen" && "Social, Cultural Stories, BricsLife, News & Learning"}
-                      {role === "Merchant" && "BricsMart, BricsTrade B2B, Export-Import AI & Trade Finance"}
-                      {role === "Educator" && "BricsLearn Digital University, Live Classes & Faculty Payouts"}
-                      {role === "Investor" && "BricsVentures Deal Rooms, Macro Radar & Founder Network"}
-                      {role === "Government" && "BricsGov Tenders, e-Visa & Customs Clearances, & Townhalls"}
+                      {t.roleFocus[role]}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -533,16 +624,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       aria-label="Switch Role"
                       value={role}
                       onChange={(e) => setRole(e.target.value as UserRole)}
-                      className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-1 text-[11px] font-semibold outline-none sm:hidden"
+                      className="min-h-10 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-1 text-[11px] font-semibold outline-none lg:hidden"
                     >
                       {ROLES.map((r) => (
                         <option key={r} value={r}>
-                          Role: {r}{offboardedRoles[r] ? " (Offboarded)" : ""}
+                          {t.roles[r]}{offboardedRoles[r] ? " (Offboarded)" : ""}
                         </option>
                       ))}
                     </select>
-                    <span className="hidden text-[11px] text-[var(--text-secondary)] sm:inline">
-                      {visibleNavItems.length} {role} sections
+                    <span className="hidden text-[11px] text-[var(--text-secondary)] lg:inline">
+                      {visibleNavItems.length} {t.roles[role]} sections
                     </span>
                   </div>
                 </div>
@@ -563,14 +654,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     return (
                       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2 text-xs">
                         <span className="font-semibold text-amber-800 dark:text-amber-300">
-                          {role} Role Offboarded ({offRecord.offboardedAt}) • {offRecord.reason}
+                          {t.roles[role]} Role Offboarded ({offRecord.offboardedAt}) • {offRecord.reason}
                         </span>
                         <button
                           type="button"
                           onClick={() => reactivateRole(role)}
                           className="mod-btn rounded-lg px-2.5 py-1 text-[11px] font-bold"
                         >
-                          Reactivate {role}
+                          Reactivate {t.roles[role]}
                         </button>
                       </div>
                     );
@@ -579,7 +670,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     return (
                       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 px-3.5 py-2 text-xs">
                         <span className="text-[var(--text-secondary)]">
-                          <strong className="text-[var(--text-primary)]">{role} Onboarding:</strong>{" "}
+                          <strong className="text-[var(--text-primary)]">{t.roles[role]} Onboarding:</strong>{" "}
                           {doneCount}/3 steps complete (+30 XP per step)
                         </span>
                         <button
@@ -594,6 +685,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   }
                   return null;
                 })()}
+                <GuidedTourBar />
                 {children}
               </main>
 
@@ -603,7 +695,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 style={{
                   gridTemplateColumns: `repeat(${visibleNavItems.length}, minmax(0, 1fr))`,
                 }}
-                className="fixed bottom-0 left-0 right-0 z-30 grid border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-0.5 py-1.5 lg:hidden"
+                className="fixed bottom-0 left-0 right-0 z-30 grid border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-0.5 py-1 lg:hidden"
               >
                 {visibleNavItems.map((item) => {
                   const Icon = item.icon;
@@ -613,13 +705,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       key={item.id}
                       type="button"
                       onClick={() => setActiveSection(item.id)}
-                      className={`flex flex-col items-center gap-0.5 rounded-xl py-1 text-[9px] ${
+                      className={`flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[9px] ${
                         active ? `${item.iconColor} font-bold` : "font-medium text-[var(--text-secondary)]"
                       }`}
                     >
                       <Icon className="h-4 w-4" />
                       <span className="max-w-full truncate px-0.5">
-                        {item.label.replace("Brics", "")}
+                        {t.nav[item.id].label.replace("Brics", "").replace("ब्रिक्स ", "").replace("金砖", "")}
                       </span>
                     </button>
                   );
@@ -633,15 +725,94 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* AI Copilot Drawer */}
       <AiCopilotDrawer />
 
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div
-          role="status"
-          className="fixed bottom-20 right-4 z-50 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg lg:bottom-5 dark:bg-teal-600"
-        >
-          {toastMessage}
+      {/* Cross-Module Command Palette (Cmd/Ctrl+K) */}
+      <CommandPalette openRef={commandPaletteOpenRef} />
+
+      {/* Printable QR Pass / Certificate / Receipt Modal */}
+      <PassVoucherModal />
+
+      {/* Stacked Live Toast Notifications */}
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="pointer-events-none fixed bottom-20 end-4 z-50 flex flex-col gap-2 lg:bottom-5"
+      >
+        {toasts.map((toast) => (
+          <div
+            key={toast.id}
+            className="pointer-events-auto flex max-w-xs items-center justify-between gap-2 rounded-xl bg-slate-900 px-3.5 py-2.5 text-xs font-medium text-white shadow-lg dark:bg-sky-700"
+          >
+            <span>{toast.message}</span>
+            <button
+              type="button"
+              onClick={() => dismissToast(toast.id)}
+              aria-label={t.close}
+              className="shrink-0 rounded p-0.5 text-white/75 hover:bg-white/15 hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        ))}
+      </div>
+
+      {/* Demo Tours Dialog */}
+      <dialog
+        ref={toursDialogRef}
+        {...({ closedby: "any" } as React.HTMLAttributes<HTMLDialogElement>)}
+        aria-labelledby="tours-dialog-title"
+        className="m-auto w-full max-w-md rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0 text-[var(--text-primary)] shadow-2xl"
+      >
+        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5">
+          <div className="flex items-center gap-2">
+            <Compass className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+            <h2 id="tours-dialog-title" className="text-base font-bold">
+              {t.demoTours}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => toursDialogRef.current?.close()}
+            className="rounded-lg p-1 hover:bg-[var(--bg-elevated)]"
+            aria-label={t.close}
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
-      )}
+        <div className="space-y-2.5 p-4">
+          {DEMO_TOURS.map((tour) => (
+            <button
+              key={tour.id}
+              type="button"
+              onClick={() => {
+                const first = tour.steps[0];
+                startTour(tour.id);
+                if (first) {
+                  setRole(first.role);
+                  navigateTo(first.section, first.target);
+                }
+                toursDialogRef.current?.close();
+              }}
+              className="flex w-full items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-start transition hover:border-sky-500"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 text-xs font-bold">
+                  <span className="truncate">{tour.name}</span>
+                  <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-semibold text-sky-700 dark:text-sky-300">
+                    {tour.badge}
+                  </span>
+                </div>
+                <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
+                  {tour.steps.length} guided steps • {tour.steps[0]?.title} → {tour.steps[tour.steps.length - 1]?.title}
+                </p>
+              </div>
+              <span className="shrink-0 rounded-lg bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white">
+                Start
+              </span>
+            </button>
+          ))}
+        </div>
+      </dialog>
 
       {/* Notifications Dialog */}
       <dialog
@@ -652,23 +823,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5">
           <h2 id="notif-dialog-title" className="text-base font-bold">
-            Activity & Alerts ({notifications.filter((n) => !n.read).length} unread)
+            {t.activityAlerts} ({notifications.filter((n) => !n.read).length} unread)
           </h2>
           <div className="flex items-center gap-2">
             {notifications.some((n) => !n.read) && (
               <button
                 type="button"
                 onClick={markAllNotificationsRead}
-                className="rounded-lg px-2 py-1 text-xs font-semibold text-teal-600 hover:bg-[var(--bg-elevated)] dark:text-teal-400"
+                className="rounded-lg px-2 py-1 text-xs font-semibold text-sky-600 hover:bg-[var(--bg-elevated)] dark:text-sky-400"
               >
-                Mark all read
+                {t.markAllRead}
               </button>
             )}
             <button
               type="button"
               onClick={() => notifDialogRef.current?.close()}
               className="rounded-lg p-1 hover:bg-[var(--bg-elevated)]"
-              aria-label="Close Notifications"
+              aria-label={t.close}
             >
               <X className="h-5 w-5" />
             </button>
@@ -689,10 +860,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   notifDialogRef.current?.close();
                   navigateTo(n.module, n.deepLink);
                 }}
-                className={`w-full rounded-xl border p-3 text-left transition ${
+                className={`w-full rounded-xl border p-3 text-start transition ${
                   n.read
                     ? "border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 opacity-80"
-                    : "border-teal-500/40 bg-teal-500/10"
+                    : "border-sky-500/40 bg-sky-500/10"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 text-xs font-bold">
@@ -723,7 +894,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={() => cartDialogRef.current?.close()}
             className="rounded-lg p-1 hover:bg-[var(--bg-elevated)]"
-            aria-label="Close Cart"
+            aria-label={t.close}
           >
             <X className="h-5 w-5" />
           </button>
@@ -731,7 +902,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="max-h-80 space-y-3 overflow-y-auto p-5">
           {cart.length === 0 ? (
             <p className="py-6 text-center text-sm text-[var(--text-secondary)]">
-              Your cart is empty. Browse B2C Retail in Commerce!
+              {t.emptyCart}
             </p>
           ) : (
             cart.map((item) => {
@@ -764,7 +935,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <button
                       type="button"
                       onClick={() => updateCartQty(item.productId, -1)}
-                      className="rounded-lg border border-[var(--border-subtle)] p-1"
+                      className="min-h-8 min-w-8 rounded-lg border border-[var(--border-subtle)] p-1.5"
                       aria-label="Decrease quantity"
                     >
                       {item.quantity === 1 ? (
@@ -779,7 +950,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <button
                       type="button"
                       onClick={() => updateCartQty(item.productId, 1)}
-                      className="rounded-lg border border-[var(--border-subtle)] p-1"
+                      className="min-h-8 min-w-8 rounded-lg border border-[var(--border-subtle)] p-1.5"
                       aria-label="Increase quantity"
                     >
                       <Plus className="h-3.5 w-3.5" />
@@ -835,7 +1006,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       cartDialogRef.current?.close();
                     }
                   }}
-                  className="w-full rounded-xl bg-teal-600 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-45"
+                  className="w-full rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 py-2.5 text-sm font-semibold text-white hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   {hasRestricted
                     ? `Remove Restricted Item(s) for ${bricsId.country}`
@@ -856,20 +1027,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5">
           <h2 id="settings-dialog-title" className="text-base font-bold">
-            Prototype Settings
+            {t.settings}
           </h2>
           <button
             type="button"
             onClick={() => settingsDialogRef.current?.close()}
             className="rounded-lg p-1 hover:bg-[var(--bg-elevated)]"
-            aria-label="Close Settings"
+            aria-label={t.close}
           >
             <X className="h-5 w-5" />
           </button>
         </div>
         <div className="space-y-5 p-5 text-sm">
           <div>
-            <div className="mb-2 font-semibold">Appearance (System / Light / Dark)</div>
+            <div className="mb-2 font-semibold">{t.appearanceLabel}</div>
             <div className="grid grid-cols-3 gap-2">
               {[
                 { id: "light dark" as const, label: "System", icon: Monitor },
@@ -884,7 +1055,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     onClick={() => applyTheme(opt.id)}
                     className={`flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-medium ${
                       themePref === opt.id
-                        ? "border-teal-600 bg-teal-600/10 text-teal-600 dark:text-teal-400"
+                        ? "border-sky-600 bg-sky-600/10 text-sky-700 dark:text-sky-300"
                         : "border-[var(--border-subtle)]"
                     }`}
                   >
@@ -897,6 +1068,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div>
+            <label htmlFor="settings-lang-select" className="mb-1.5 block font-semibold">
+              {t.languageLabel}
+            </label>
+            <select
+              id="settings-lang-select"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value as BricsLanguage)}
+              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-xs outline-none focus:border-sky-600"
+            >
+              {LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.flag} {l.nativeName} ({l.label}){l.dir === "rtl" ? " • RTL" : ""}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
             <label htmlFor="gemini-key-input" className="mb-1.5 block font-semibold">
               Optional Gemini API Key (for Live BricsAI)
             </label>
@@ -906,7 +1095,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               value={geminiApiKey}
               onChange={(e) => setGeminiApiKey(e.target.value)}
               placeholder="Leave blank to use built-in Smart Mock AI"
-              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-xs outline-none focus:border-teal-600"
+              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-xs outline-none focus:border-sky-600"
             />
           </div>
 
@@ -920,7 +1109,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 py-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-500/20 dark:text-rose-400"
             >
               <RotateCcw className="h-4 w-4" />
-              <span>Reset All Demo Data to Defaults</span>
+              <span>{t.resetDemo}</span>
             </button>
           </div>
         </div>

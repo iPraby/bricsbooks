@@ -83,6 +83,10 @@ export interface GovClearance {
 export interface DeepLinkTarget {
   socialTab?: "feed" | "creators" | "live" | "chat";
   identityTab?: "id" | "wallet" | "escrow" | "gamification";
+  coursesTab?: "catalog" | "studio" | "pathways" | "talent";
+  commerceTab?: "b2c" | "b2b" | "logistics" | "export";
+  lifeTab?: "care" | "flights" | "trip" | "wedding" | "bookings";
+  govTab?: "tenders" | "clearances" | "advisories" | "policies";
   selectedCourseId?: string;
   selectedChatAuthor?: string;
   selectedRoomId?: string;
@@ -167,6 +171,7 @@ export interface ChatThread {
     text: string;
     translatedText?: string;
     time: string;
+    attachment?: ChatAttachment;
   }[];
 }
 
@@ -365,4 +370,55 @@ export interface RoleOffboardRecord {
   reason: string;
   handoverTo?: string;
   offboardedAt: string;
+}
+
+export type BricsLanguage = "en" | "hi" | "zh" | "ru" | "pt" | "ar";
+
+export interface CreatorItem {
+  id: string;
+  name: string;
+  handle: string;
+  country: BricsCountry;
+  format: "Short Reel" | "Video" | "Micro-Thread";
+  followers: string;
+  aiAuthScore: number;
+  title: string;
+  duration: string;
+  dubs: string;
+  tipBase: number;
+  affiliateProdId: string;
+}
+
+export interface CitizenProfileCustomization {
+  city: string;
+  bio: string;
+  languages: string[];
+  interests: string[];
+}
+
+export interface ChatAttachment {
+  kind: "product" | "escrow";
+  productId?: string;
+  title?: string;
+  amountBaseUSD?: number;
+  paid?: boolean;
+}
+
+export interface ToastItem {
+  id: string;
+  message: string;
+}
+
+export interface PrintableVoucher {
+  kind: "pass" | "certificate" | "receipt";
+  title: string;
+  subtitle: string;
+  refCode: string;
+  holderName: string;
+  bricsIdNumber: string;
+  country: BricsCountry;
+  amountText?: string;
+  status: string;
+  issuedAt: string;
+  meta: { label: string; value: string }[];
 }

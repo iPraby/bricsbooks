@@ -68,9 +68,10 @@ export function GovModule() {
     resolveTakedownAppeal,
     navigateTo,
     openAiWithPrompt,
+    govTab: tab,
+    setGovTab: setTab,
   } = useBrics();
 
-  const [tab, setTab] = useState<"tenders" | "clearances" | "advisories" | "policies">("tenders");
   const [clrStatusFilter, setClrStatusFilter] = useState<"All" | "Pending" | "Approved" | "Flagged">("All");
   const [ticketStatusFilter, setTicketStatusFilter] = useState<
     "All" | "Pending BRICS Review" | "Executed" | "Rejected"
@@ -387,7 +388,7 @@ export function GovModule() {
           </div>
 
           {filteredClearances.length === 0 && (
-            <div className="brics-card rounded-2xl p-8 text-center text-sm text-[var(--muted)]">
+            <div className="brics-card rounded-2xl p-8 text-center text-sm text-[var(--text-secondary)]">
               No export/import clearances match your current global search.
             </div>
           )}
@@ -472,17 +473,17 @@ export function GovModule() {
               Publish Verified Advisory to BricsStream
             </button>
             {officialAdvisories.length > 0 && (
-              <div className="mt-4 space-y-2 border-t border-[var(--border)] pt-3">
-                <p className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
+              <div className="mt-4 space-y-2 border-t border-[var(--border-subtle)] pt-3">
+                <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                   Recent Broadcasted Advisories ({officialAdvisories.length})
                 </p>
                 {officialAdvisories.slice(0, 3).map((adv) => (
                   <div
                     key={adv.id}
-                    className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-2.5 text-xs"
+                    className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 text-xs"
                   >
-                    <p className="font-semibold text-[var(--text)]">{adv.author}</p>
-                    <p className="mt-0.5 line-clamp-2 text-[var(--muted)]">{adv.content}</p>
+                    <p className="font-semibold text-[var(--text-primary)]">{adv.author}</p>
+                    <p className="mt-0.5 line-clamp-2 text-[var(--text-secondary)]">{adv.content}</p>
                   </div>
                 ))}
               </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   HeartPulse,
   Plane,
@@ -14,10 +14,12 @@ import {
   Stethoscope,
   Clock,
   Users,
+  Printer,
 } from "lucide-react";
 import { useBrics } from "@/context/BricsContext";
 import { COUNTRY_FLAGS, formatMoney } from "@/data/mockData";
 import { BricsCountry } from "@/types/brics";
+import { HospitalVisualHeader } from "@/components/visuals/BricsVisuals";
 
 const HOSPITALS = [
   {
@@ -117,42 +119,8 @@ const FLIGHTS = [
   },
 ];
 
-export function LifeModule() {
-  const {
-    currency,
-    searchQuery,
-    bookLifeServiceWithWallet,
-    refundLifeBooking,
-    lifeBookings,
-    weddingTasks,
-    toggleWeddingTask,
-    addWeddingTask,
-    createPost,
-    openAiWithPrompt,
-    setActiveSection,
-    navigateTo,
-    bricsId,
-    showToast,
-  } = useBrics();
-
-  const [tab, setTab] = useState<"care" | "flights" | "trip" | "wedding" | "bookings">("care");
-  const [specialtyFilter, setSpecialtyFilter] = useState("All");
-  const [passCategoryFilter, setPassCategoryFilter] = useState<
-    "All" | "BricsCare" | "BricsFlights" | "BricsTrip" | "BricsCelebrations"
-  >("All");
-  const [flightPassengers, setFlightPassengers] = useState<number>(1);
-  const [newWeddingTask, setNewWeddingTask] = useState("");
-
-  // AI Travel Planner state
-  const [tripDest, setTripDest] = useState<BricsCountry>("UAE");
-  const [tripDays, setTripDays] = useState(5);
-  const [tripStyle, setTripStyle] = useState("Cultural & Heritage");
-  const [tripTravelers, setTripTravelers] = useState(2);
-  const [stayTier, setStayTier] = useState<"BricsStay" | "Boutique" | "Medical Suite">("Boutique");
-  const [includeBuddy, setIncludeBuddy] = useState(true);
-  const [includeFlight, setIncludeFlight] = useState(true);
-
-  const buildItinerary = (dest: BricsCountry, days: number, style: string) => [
+function buildItinerary(dest: BricsCountry, days: number, style: string) {
+  return [
     {
       day: "Day 1",
       title: `Arrival in ${dest} & BricsID Express Check-in`,
@@ -180,14 +148,49 @@ export function LifeModule() {
       food: "Artisanal coffee / tea & local sweets box for family.",
     },
   ];
+}
 
-  const [generatedDays, setGeneratedDays] = useState(() =>
-    buildItinerary("UAE", 5, "Cultural & Heritage")
+export function LifeModule() {
+  const {
+    currency,
+    searchQuery,
+    bookLifeServiceWithWallet,
+    refundLifeBooking,
+    lifeBookings,
+    weddingTasks,
+    toggleWeddingTask,
+    addWeddingTask,
+    createPost,
+    openAiWithPrompt,
+    openVoucher,
+    setActiveSection,
+    navigateTo,
+    bricsId,
+    lifeTab: tab,
+    setLifeTab: setTab,
+    showToast,
+  } = useBrics();
+
+  const [specialtyFilter, setSpecialtyFilter] = useState("All");
+  const [passCategoryFilter, setPassCategoryFilter] = useState<
+    "All" | "BricsCare" | "BricsFlights" | "BricsTrip" | "BricsCelebrations"
+  >("All");
+  const [flightPassengers, setFlightPassengers] = useState<number>(1);
+  const [newWeddingTask, setNewWeddingTask] = useState("");
+
+  // AI Travel Planner state
+  const [tripDest, setTripDest] = useState<BricsCountry>("UAE");
+  const [tripDays, setTripDays] = useState(5);
+  const [tripStyle, setTripStyle] = useState("Cultural & Heritage");
+  const [tripTravelers, setTripTravelers] = useState(2);
+  const [stayTier, setStayTier] = useState<"BricsStay" | "Boutique" | "Medical Suite">("Boutique");
+  const [includeBuddy, setIncludeBuddy] = useState(true);
+  const [includeFlight, setIncludeFlight] = useState(true);
+
+  const generatedDays = useMemo(
+    () => buildItinerary(tripDest, tripDays, tripStyle),
+    [tripDest, tripDays, tripStyle]
   );
-
-  useEffect(() => {
-    setGeneratedDays(buildItinerary(tripDest, tripDays, tripStyle));
-  }, [tripDest, tripDays, tripStyle]);
 
   // Wedding Planner state
   const [weddingTheme, setWeddingTheme] = useState("Royal Jaipur Heritage Wedding (India)");
@@ -288,14 +291,15 @@ export function LifeModule() {
 
           <div className="grid gap-4 lg:grid-cols-2">
             {filteredHospitals.map((h) => (
-              <div key={h.id} className="brics-card flex flex-col justify-between rounded-2xl p-5">
+              <div key={h.id} className="brics-card flex flex-col justify-between overflow-hidden rounded-2xl p-5">
                 <div>
+                  <HospitalVisualHeader specialty={h.specialty} country={h.country} />
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="rounded-lg bg-[var(--bg-elevated)] px-2.5 py-0.5 font-semibold">
-                      {COUNTRY_FLAGS[h.country]} {h.city}, {h.country}
+                      {h.city}
                     </span>
                     <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                      <ShieldCheck className="h-3.5 w-3.5" /> {h.specialty}
+                      <ShieldCheck className="h-3.5 w-3.5" /> Verified Clinic
                     </span>
                   </div>
 
@@ -489,7 +493,6 @@ export function LifeModule() {
                       setTripStyle(ex.style);
                       setTripTravelers(ex.travelers);
                       setStayTier(ex.stay);
-                      setGeneratedDays(buildItinerary(ex.dest, ex.days, ex.style));
                       showToast(`Loaded example: ${ex.label}`);
                     }}
                     className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-medium hover:mod-border"
@@ -624,8 +627,7 @@ export function LifeModule() {
                   <button
                     type="button"
                     onClick={() => {
-                      setGeneratedDays(buildItinerary(tripDest, tripDays, tripStyle));
-                      showToast(`Generated ${tripDays}-day ${tripDest} itinerary!`);
+                      showToast(`Refreshed ${tripDays}-day ${tripDest} (${tripStyle}) itinerary!`);
                     }}
                     className="mod-btn inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 font-semibold"
                   >
@@ -943,19 +945,48 @@ export function LifeModule() {
                             {bk.amount.toLocaleString()} {bk.currency}
                           </span>
                         </div>
-                        <div className="mt-2 flex items-center justify-between text-[10px] text-[var(--text-secondary)]">
+                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[var(--text-secondary)]">
                           <span>
                             Booked {bk.bookedAt} • Verified with BricsID
                           </span>
-                          {bk.status !== "Refunded" && (
+                          <div className="flex items-center gap-1.5">
                             <button
                               type="button"
-                              onClick={() => refundLifeBooking(bk.id)}
-                              className="rounded-lg border border-rose-500/35 px-2 py-0.5 font-semibold text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
+                              onClick={() =>
+                                openVoucher({
+                                  kind: "pass",
+                                  title: bk.title,
+                                  subtitle: `${bk.category} • BricsID Verified Digital Pass`,
+                                  refCode: bk.refCode,
+                                  holderName: bricsId.fullName,
+                                  bricsIdNumber: bricsId.idNumber,
+                                  country: bricsId.country,
+                                  amountText: `${bk.amount.toLocaleString()} ${bk.currency}`,
+                                  status: bk.status,
+                                  issuedAt: bk.bookedAt,
+                                  meta: [
+                                    { label: "Booking ID", value: bk.id },
+                                    { label: "Service Category", value: bk.category },
+                                    { label: "Settlement Currency", value: bk.currency },
+                                    { label: "Status", value: bk.status },
+                                  ],
+                                })
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-semibold text-[var(--text-primary)] hover:mod-border"
                             >
-                              Cancel & Refund
+                              <Printer className="h-3 w-3" />
+                              <span>View QR Pass / Print</span>
                             </button>
-                          )}
+                            {bk.status !== "Refunded" && (
+                              <button
+                                type="button"
+                                onClick={() => refundLifeBooking(bk.id)}
+                                className="rounded-lg border border-rose-500/35 px-2 py-0.5 font-semibold text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
+                              >
+                                Cancel & Refund
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </div>
                     ))}

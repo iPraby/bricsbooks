@@ -2,7 +2,6 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Briefcase,
   ShieldCheck,
   Sparkles,
   TrendingUp,
@@ -11,6 +10,7 @@ import {
 } from "lucide-react";
 import { useBrics } from "@/context/BricsContext";
 import { COUNTRY_FLAGS, FX_RATES, formatMoney } from "@/data/mockData";
+import { VenturesPortfolioChart } from "@/components/visuals/BricsVisuals";
 
 export function InvestorsModule() {
   const {
@@ -201,6 +201,8 @@ export function InvestorsModule() {
           </div>
         </form>
       )}
+
+      <VenturesPortfolioChart deals={deals} currency={currency} />
 
       {filteredDeals.length === 0 ? (
         <div className="brics-card rounded-2xl p-6 text-center text-xs text-[var(--text-secondary)]">

@@ -15,6 +15,7 @@ import {
   Video,
   Globe,
   Briefcase,
+  Printer,
 } from "lucide-react";
 import { useBrics } from "@/context/BricsContext";
 import { COUNTRY_FLAGS, FX_RATES, formatMoney } from "@/data/mockData";
@@ -41,36 +42,28 @@ export function CoursesModule() {
     applyToJob,
     postJob,
     createPost,
-    awardXP,
     openAiWithPrompt,
+    openVoucher,
     navigateTo,
-    deepLink,
-    clearDeepLink,
     bricsId,
     countryPolicies,
     showToast,
+    coursesTab: tab,
+    setCoursesTab: setTab,
+    selectedCourseId,
+    setSelectedCourseId,
+    sharedCertIds,
+    markCertShared,
   } = useBrics();
 
-  const [tab, setTab] = useState<"catalog" | "studio" | "pathways" | "talent">("catalog");
   const [schoolFilter, setSchoolFilter] = useState<"All" | UniversitySchool>("All");
   const [enrolledOnly, setEnrolledOnly] = useState(false);
-  const [selectedCourseId, setSelectedCourseId] = useState(courses[0]?.id ?? "course-1");
-  const [sharedCertIds, setSharedCertIds] = useState<Record<string, boolean>>({});
   const [jobFormOpen, setJobFormOpen] = useState(false);
   const [jobTitle, setJobTitle] = useState("");
   const [jobCompany, setJobCompany] = useState("");
   const [jobMode, setJobMode] = useState<"Remote BRICS+" | "Hybrid" | "On-Site">("Remote BRICS+");
   const [jobSchool, setJobSchool] = useState<UniversitySchool>("Trade & FinTech");
   const [jobStipendUSD, setJobStipendUSD] = useState(() => Math.round(1800 * FX_RATES[currency]));
-
-  useEffect(() => {
-    if (deepLink.selectedCourseId) {
-      setTab("catalog");
-      setSchoolFilter("All");
-      setSelectedCourseId(deepLink.selectedCourseId);
-      clearDeepLink();
-    }
-  }, [deepLink, clearDeepLink]);
 
   // Open Faculty Studio state
   const [newTitle, setNewTitle] = useState("");
@@ -251,10 +244,11 @@ export function CoursesModule() {
                 const done = c.lessons.filter((l) => l.completed).length;
                 const pct = Math.round((done / c.lessons.length) * 100);
                 return (
-                  <div
+                  <button
                     key={c.id}
+                    type="button"
                     onClick={() => setSelectedCourseId(c.id)}
-                    className={`brics-card cursor-pointer rounded-2xl p-4 transition ${
+                    className={`brics-card block w-full cursor-pointer rounded-2xl p-4 text-start transition ${
                       c.id === activeCourse?.id ? "ring-2 ring-violet-500/60" : ""
                     }`}
                   >
@@ -294,7 +288,7 @@ export function CoursesModule() {
                         {c.students.toLocaleString()} learners
                       </span>
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -367,7 +361,7 @@ export function CoursesModule() {
                             type="button"
                             disabled={!activeCourse.enrolled || isSchoolBlocked}
                             onClick={() => toggleLessonComplete(activeCourse.id, lesson.id)}
-                            className="flex items-center gap-2.5 text-left text-xs font-semibold disabled:opacity-50"
+                            className="flex items-center gap-2.5 text-start text-xs font-semibold disabled:opacity-50"
                           >
                             {lesson.completed ? (
                               <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
@@ -380,7 +374,7 @@ export function CoursesModule() {
                             {lesson.duration}
                           </span>
                         </div>
-                        <div className="mod-text mt-1.5 pl-6 text-[11px]">
+                        <div className="mod-text mt-1.5 ps-6 text-[11px]">
                           <strong>AI Takeaway:</strong> {lesson.aiTakeaway}
                         </div>
                       </div>
@@ -400,7 +394,33 @@ export function CoursesModule() {
                           </div>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openVoucher({
+                              kind: "certificate",
+                              title: activeCourse.title,
+                              subtitle: `School of ${activeCourse.school} • ${activeCourse.credentialType} (${activeCourse.level})`,
+                              refCode: `CERT-${activeCourse.id.toUpperCase()}`,
+                              holderName: bricsId.fullName,
+                              bricsIdNumber: bricsId.idNumber,
+                              country: bricsId.country,
+                              status: "BricsID Verified",
+                              issuedAt: new Date().toLocaleDateString("en-GB"),
+                              meta: [
+                                { label: "Instructor", value: activeCourse.instructor },
+                                { label: "Faculty", value: activeCourse.school },
+                                { label: "Modules Completed", value: `${activeCourse.lessons.length}/${activeCourse.lessons.length}` },
+                                { label: "Credential Tier", value: activeCourse.credentialType },
+                              ],
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg border border-amber-500/45 bg-[var(--bg-surface)] px-3 py-1 font-bold hover:border-amber-500"
+                        >
+                          <Printer className="h-3.5 w-3.5" />
+                          <span>View / Print Certificate</span>
+                        </button>
                         <button
                           type="button"
                           disabled={Boolean(sharedCertIds[activeCourse.id])}
@@ -409,7 +429,7 @@ export function CoursesModule() {
                               `Earned my BricsID-Verified ${activeCourse.credentialType} in "${activeCourse.title}" from BricsLearn Open University! 🎓`,
                               "#CulturalExchange"
                             );
-                            setSharedCertIds((prev) => ({ ...prev, [activeCourse.id]: true }));
+                            markCertShared(activeCourse.id);
                           }}
                           className="mod-btn rounded-lg px-3 py-1 font-bold disabled:opacity-55"
                         >

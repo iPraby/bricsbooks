@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import {
-  Newspaper,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
@@ -13,11 +12,20 @@ import {
 import { useBrics } from "@/context/BricsContext";
 
 export function NewsModule() {
-  const { news, quests, searchQuery, awardXP, createPost, openAiWithPrompt, showToast } = useBrics();
+  const {
+    news,
+    quests,
+    searchQuery,
+    awardXP,
+    createPost,
+    openAiWithPrompt,
+    rsvpEvents,
+    toggleRsvpEvent,
+    showToast,
+  } = useBrics();
   const [catFilter, setCatFilter] = useState("All");
   const [verdictFilter, setVerdictFilter] = useState("All");
   const [claimInput, setClaimInput] = useState("");
-  const [rsvpEvents, setRsvpEvents] = useState<Record<string, boolean>>({});
   const [customCheckResult, setCustomCheckResult] = useState<{
     claim: string;
     verdict: string;
@@ -142,7 +150,7 @@ export function NewsModule() {
           />
           <button
             type="submit"
-            className="inline-flex items-center gap-1.5 rounded-xl mod-bar px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700"
+            className="mod-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
           >
             <Sparkles className="h-3.5 w-3.5" />
             <span>{q2Done ? "Verify Claim" : "Verify Claim (+100 XP)"}</span>
@@ -311,7 +319,7 @@ export function NewsModule() {
                     awardXP(100, "q-2");
                     openAiWithPrompt(`Compare Left, Center, and Right coverage on: "${article.title}"`);
                   }}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold mod-text hover:underline dark:text-teal-400"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold mod-text hover:underline"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   <span>
@@ -366,7 +374,7 @@ export function NewsModule() {
                       type="button"
                       disabled={registered}
                       onClick={() => {
-                        setRsvpEvents((prev) => ({ ...prev, [ev.title]: true }));
+                        toggleRsvpEvent(ev.title);
                         awardXP(30);
                         showToast(`RSVP confirmed for "${ev.title}" (+30 XP)`);
                       }}

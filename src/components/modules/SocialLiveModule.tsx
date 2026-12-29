@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   Heart,
   MessageCircle,
@@ -19,115 +19,16 @@ import {
   GraduationCap,
   Users,
   Repeat2,
-  ArrowLeft,
-  UserPlus,
-  UserCheck,
-  MapPin,
   Globe,
+  CalendarDays,
+  Lock,
+  Package,
 } from "lucide-react";
 import { useBrics } from "@/context/BricsContext";
 import { COUNTRY_FLAGS, FX_RATES, INITIAL_COURSES, RETAIL_PRODUCTS, formatMoney } from "@/data/mockData";
-import { BricsCountry } from "@/types/brics";
-
-interface CitizenProfileInfo {
-  name: string;
-  handle: string;
-  country: BricsCountry;
-  city: string;
-  role: string;
-  verified: boolean;
-  bio: string;
-  languages: string[];
-  circleCount: number;
-  interests: string[];
-}
-
-const CITIZEN_DIRECTORY: Record<string, CitizenProfileInfo> = {
-  "Aarav Sharma": {
-    name: "Aarav Sharma",
-    handle: "@aarav_brics",
-    country: "India",
-    city: "Pune, Maharashtra",
-    role: "Citizen • CleanTech Builder",
-    verified: true,
-    bio: "Building India–UAE–Brazil CleanTech & local-currency trade bridges. Love chai, folk music & open-source AI.",
-    languages: ["Hindi", "English", "Marathi"],
-    circleCount: 184,
-    interests: ["Clean Energy", "Cross-Border Trade", "Cultural Exchange"],
-  },
-  "Wei Chen": {
-    name: "Wei Chen",
-    handle: "@weichen_sz",
-    country: "China",
-    city: "Shenzhen, Guangdong",
-    role: "Merchant • Solar Manufacturer",
-    verified: true,
-    bio: "Modular LiFePO4 battery systems & green hardware exporter. Settling 100% in local currencies across BRICS+.",
-    languages: ["Mandarin", "English"],
-    circleCount: 312,
-    interests: ["Clean Energy", "Hardware", "Tea Ceremony"],
-  },
-  "Mariana Silva": {
-    name: "Mariana Silva",
-    handle: "@mariana_agro",
-    country: "Brazil",
-    city: "São Paulo",
-    role: "Educator • Agri-Export Faculty",
-    verified: true,
-    bio: "Teaching sustainable coffee & soybean export compliance on BricsLearn. Connecting Brazilian farmers with global buyers.",
-    languages: ["Portuguese", "English", "Spanish"],
-    circleCount: 245,
-    interests: ["AgriTech", "Coffee Culture", "Samba"],
-  },
-  "Tariq Al-Mansoor": {
-    name: "Tariq Al-Mansoor",
-    handle: "@tariq_vc",
-    country: "UAE",
-    city: "Dubai",
-    role: "Investor • Gulf-BRICS Fund",
-    verified: true,
-    bio: "Backing Seed & Series A founders across India, Egypt, South Africa & Brazil.",
-    languages: ["Arabic", "English"],
-    circleCount: 410,
-    interests: ["Fintech", "ClimateTech", "Ventures"],
-  },
-  "Lucas Mendes": {
-    name: "Lucas Mendes",
-    handle: "@lucas_sp",
-    country: "Brazil",
-    city: "São Paulo",
-    role: "Founder • CerradoBio",
-    verified: true,
-    bio: "Satellite & AI soil-carbon platform for Brazilian and Indian farms.",
-    languages: ["Portuguese", "English"],
-    circleCount: 168,
-    interests: ["Climate", "AgriTech", "Football"],
-  },
-  "Thabo Mokoena": {
-    name: "Thabo Mokoena",
-    handle: "@thabo_za",
-    country: "South Africa",
-    city: "Cape Town",
-    role: "Founder & Artisan Mentor",
-    verified: true,
-    bio: "Pay-as-you-go microgrids & GI-tagged Southern African crafts on BricsMart.",
-    languages: ["Zulu", "English"],
-    circleCount: 195,
-    interests: ["Micro-Solar", "Artisan Crafts", "Jazz"],
-  },
-  "Nadia Hassan": {
-    name: "Nadia Hassan",
-    handle: "@nadia_cairo",
-    country: "Egypt",
-    city: "Cairo",
-    role: "Founder • NilePay",
-    verified: true,
-    bio: "Instant AI-underwritten invoice factoring for SMEs across Egypt, UAE & India.",
-    languages: ["Arabic", "English"],
-    circleCount: 229,
-    interests: ["Fintech", "DPI", "History"],
-  },
-};
+import { BRICS_FESTIVALS } from "@/data/i18n";
+import { CitizenAvatar } from "@/components/visuals/BricsVisuals";
+import { CitizenSpaceView } from "./social/CitizenSpaceView";
 
 export function SocialLiveModule() {
   const {
@@ -138,18 +39,17 @@ export function SocialLiveModule() {
     toggleLikePost,
     addComment,
     createLiveRoom,
-    toggleJoinCircle,
     waveCitizen,
     greetStory,
     voteCulturePoll,
-    openChatWithCitizen,
-    circleJoined,
     wavedCitizens,
     cultureVote,
     echoedPosts,
     liveRooms,
     chats,
     sendChatMessage,
+    sendChatAttachment,
+    payChatEscrowAttachment,
     markChatRead,
     sendP2P,
     awardXP,
@@ -159,44 +59,34 @@ export function SocialLiveModule() {
     bookLifeServiceWithWallet,
     openAiWithPrompt,
     navigateTo,
-    deepLink,
-    clearDeepLink,
     bricsId,
     countryPolicies,
     takedownTickets,
     fileTakedownAppeal,
     showToast,
+    socialTab: tab,
+    setSocialTab: setTab,
+    activeRoomId,
+    setActiveRoomId,
+    activeChatId,
+    setActiveChatId,
+    followedCreators,
+    toggleFollowCreator,
+    customCreators,
+    publishCreatorItem,
+    liveMessagesByRoom,
+    addLiveRoomMessage,
   } = useBrics();
 
-  const [tab, setTab] = useState<"feed" | "creators" | "live" | "chat">("feed");
   const [selectedCitizenName, setSelectedCitizenName] = useState<string | null>(null);
-  const [spaceTab, setSpaceTab] = useState<"moments" | "roots" | "circle">("moments");
   const [expandedTicketId, setExpandedTicketId] = useState<string | null>(null);
   const [appealInputs, setAppealInputs] = useState<Record<string, string>>({});
   const [hostRoomOpen, setHostRoomOpen] = useState(false);
   const [hostRoomTitle, setHostRoomTitle] = useState("");
   const [hostRoomCat, setHostRoomCat] = useState<"Trade & B2B" | "Investor Pitch" | "Tech & AI" | "Live Cohort">("Trade & B2B");
-  const [followedCreators, setFollowedCreators] = useState<Record<string, boolean>>({});
-  const [rewardedCreatorIds, setRewardedCreatorIds] = useState<Record<string, boolean>>({});
   const [creatorStudioOpen, setCreatorStudioOpen] = useState(false);
   const [creatorTitle, setCreatorTitle] = useState("");
   const [creatorNewFmt, setCreatorNewFmt] = useState<"Short Reel" | "Video" | "Micro-Thread">("Short Reel");
-  const [customCreators, setCustomCreators] = useState<
-    {
-      id: string;
-      name: string;
-      handle: string;
-      country: BricsCountry;
-      format: "Short Reel" | "Video" | "Micro-Thread";
-      followers: string;
-      aiAuthScore: number;
-      title: string;
-      duration: string;
-      dubs: string;
-      tipBase: number;
-      affiliateProdId: string;
-    }[]
-  >([]);
   const [creatorFormat, setCreatorFormat] = useState<"All" | "Short Reel" | "Video" | "Micro-Thread">("All");
   const [channelFilter, setChannelFilter] = useState<string>("All");
   const [newPostText, setNewPostText] = useState("");
@@ -206,39 +96,21 @@ export function SocialLiveModule() {
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
 
   // Live room controls
-  const [activeRoomId, setActiveRoomId] = useState(liveRooms[0]?.id ?? "room-1");
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(true);
   const [screenSharing, setScreenSharing] = useState(false);
   const [handRaised, setHandRaised] = useState(false);
   const [recording, setRecording] = useState(false);
   const [liveChatInput, setLiveChatInput] = useState("");
-  const [liveMessagesByRoom, setLiveMessagesByRoom] = useState<
-    Record<string, { id: string; sender: string; text: string }[]>
-  >({
-    "room-1": [
-      { id: "lm-1", sender: "Wei Chen", text: "Welcome everyone! Sharing Shenzhen factory Q4 specs." },
-      { id: "lm-2", sender: "Elena Volkov", text: "Customs pre-clearance PDF uploaded to Deal Room." },
-    ],
-  });
 
   // Unified chat controls
-  const [activeChatId, setActiveChatId] = useState(chats[0]?.id ?? "chat-1");
   const [chatInput, setChatInput] = useState("");
-
-  useEffect(() => {
-    if (deepLink.socialTab) {
-      setSelectedCitizenName(null);
-      setTab(deepLink.socialTab);
-      if (deepLink.selectedRoomId) setActiveRoomId(deepLink.selectedRoomId);
-      if (deepLink.selectedChatAuthor) setActiveChatId(deepLink.selectedChatAuthor);
-      clearDeepLink();
-    }
-  }, [deepLink, clearDeepLink]);
+  const [attachPanel, setAttachPanel] = useState<"none" | "product" | "escrow">("none");
+  const [escrowTitle, setEscrowTitle] = useState("Solar Battery Sample Batch");
+  const [escrowAmountLocal, setEscrowAmountLocal] = useState("1500");
 
   const openCitizenSpace = (name: string) => {
     setSelectedCitizenName(name);
-    setSpaceTab("moments");
     setTab("feed");
   };
 
@@ -334,323 +206,13 @@ export function SocialLiveModule() {
       </div>
 
       {/* CITIZEN SPACE (MEMBER PROFILE & MOMENTS HUB) */}
-      {tab === "feed" && selectedCitizenName && (() => {
-        const profile: CitizenProfileInfo = CITIZEN_DIRECTORY[selectedCitizenName] ?? {
-          name: selectedCitizenName,
-          handle: `@${selectedCitizenName.toLowerCase().replace(/\s+/g, "_")}`,
-          country: bricsId.country,
-          city: "BRICS+ Hub",
-          role: "BRICS+ Citizen",
-          verified: true,
-          bio: "Connecting across BRICS+ nations for culture, learning, and local-currency trade.",
-          languages: ["English"],
-          circleCount: 95,
-          interests: ["Cultural Exchange", "Community"],
-        };
-        const isMe = profile.name === bricsId.fullName;
-        const inCircle = circleJoined[profile.name];
-        const citizenPosts = posts.filter((p) => p.author === profile.name);
-        const circleConnections = Object.values(CITIZEN_DIRECTORY).filter(
-          (c) => c.name !== profile.name
-        );
-
-        return (
-          <div className="space-y-4">
-            <button
-              type="button"
-              onClick={() => setSelectedCitizenName(null)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold hover:mod-border"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Back to BricsStream</span>
-            </button>
-
-            {/* Citizen Banner */}
-            <div className="brics-card overflow-hidden rounded-2xl">
-              <div className="h-24 bg-gradient-to-r from-sky-600 via-indigo-600 to-amber-500" />
-              <div className="p-5">
-                <div className="-mt-12 flex flex-wrap items-end justify-between gap-3">
-                  <div className="flex items-end gap-3">
-                    <div className="flex h-20 w-20 items-center justify-center rounded-2xl border-4 border-[var(--bg-surface)] bg-[var(--bg-elevated)] text-4xl shadow-md">
-                      {COUNTRY_FLAGS[profile.country]}
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-1.5 text-lg font-bold">
-                        <span>{profile.name}</span>
-                        {profile.verified && <ShieldCheck className="h-4 w-4 text-emerald-500" />}
-                      </div>
-                      <div className="text-xs text-[var(--text-secondary)]">
-                        {profile.handle} • {profile.role}
-                      </div>
-                    </div>
-                  </div>
-
-                  {!isMe && (
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => toggleJoinCircle(profile.name)}
-                        className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold ${
-                          inCircle ? "mod-soft mod-border border" : "mod-btn"
-                        }`}
-                      >
-                        {inCircle ? (
-                          <>
-                            <UserCheck className="h-3.5 w-3.5" />
-                            <span>In Circle ✓</span>
-                          </>
-                        ) : (
-                          <>
-                            <UserPlus className="h-3.5 w-3.5" />
-                            <span>Join Circle</span>
-                          </>
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openChatWithCitizen(profile.name, profile.country, profile.role)
-                        }
-                        className="rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-xs font-semibold hover:mod-border"
-                      >
-                        BricsChat
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                <p className="mt-3 text-sm leading-relaxed">{profile.bio}</p>
-
-                <div className="mt-3 flex flex-wrap gap-3 text-xs text-[var(--text-secondary)]">
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-3.5 w-3.5" /> {profile.city}, {profile.country}
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Globe className="h-3.5 w-3.5" /> {profile.languages.join(", ")}
-                  </span>
-                  <span className="font-semibold text-[var(--text-primary)]">
-                    {profile.circleCount + (inCircle ? 1 : 0)} in BRICS+ Circle
-                  </span>
-                </div>
-
-                {/* Citizen Space Tabs */}
-                <div className="mt-4 flex gap-2 border-t border-[var(--border-subtle)] pt-3 text-xs font-semibold">
-                  {[
-                    { id: "moments" as const, label: `Moments & Updates (${citizenPosts.length})` },
-                    { id: "roots" as const, label: "Roots & Ventures" },
-                    { id: "circle" as const, label: `BRICS+ Circle (${circleConnections.length})` },
-                  ].map((st) => (
-                    <button
-                      key={st.id}
-                      type="button"
-                      onClick={() => setSpaceTab(st.id)}
-                      className={`rounded-xl px-3 py-1.5 ${
-                        spaceTab === st.id ? "mod-btn" : "bg-[var(--bg-elevated)]"
-                      }`}
-                    >
-                      {st.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Citizen Space Tab Content */}
-            {spaceTab === "moments" && (
-              <div className="space-y-4">
-                {isMe && (
-                  <div className="brics-card rounded-2xl p-4">
-                    <textarea
-                      rows={2}
-                      value={newPostText}
-                      onChange={(e) => setNewPostText(e.target.value)}
-                      placeholder="Share a new moment to your Citizen Space..."
-                      className="w-full resize-none rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-sm outline-none"
-                    />
-                    <div className="mt-2 flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          createPost(newPostText, "#CulturalExchange");
-                          setNewPostText("");
-                        }}
-                        disabled={!newPostText.trim()}
-                        className="mod-btn rounded-xl px-4 py-1.5 text-xs font-semibold disabled:opacity-40"
-                      >
-                        Post Moment (+25 XP)
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {citizenPosts.length === 0 ? (
-                  <div className="brics-card rounded-2xl p-6 text-center text-xs text-[var(--text-secondary)]">
-                    No moments shared yet by {profile.name}.
-                  </div>
-                ) : (
-                  citizenPosts.map((post) => {
-                    const executedTicket = takedownTickets.find(
-                      (t) =>
-                        t.postId === post.id &&
-                        t.requestingCountry === bricsId.country &&
-                        t.status === "Executed"
-                    );
-                    if (executedTicket) {
-                      return (
-                        <article
-                          key={post.id}
-                          className="rounded-2xl border border-rose-500/35 bg-rose-500/10 p-4 text-xs"
-                        >
-                          <div className="font-bold text-rose-700 dark:text-rose-300">
-                            Taken down by {executedTicket.reviewedByEntity} ({executedTicket.ticketNumber})
-                          </div>
-                          <p className="mt-1 text-[var(--text-secondary)]">
-                            Order: {executedTicket.governmentOrderNumber} • {executedTicket.policyViolated}
-                          </p>
-                        </article>
-                      );
-                    }
-                    return (
-                      <article key={post.id} className="brics-card rounded-2xl p-4">
-                        <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-                          <span>
-                            {post.timestamp} • <span className="mod-text">{post.channel}</span>
-                          </span>
-                          {post.author === bricsId.fullName && (
-                            <button
-                              type="button"
-                              onClick={() => deletePost(post.id)}
-                              className="rounded-lg border border-rose-500/35 px-2 py-0.5 text-[11px] font-medium text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
-                            >
-                              Delete
-                            </button>
-                          )}
-                        </div>
-                        <p className="mt-2 text-sm leading-relaxed">{post.content}</p>
-                        <div className="mt-3 flex items-center gap-4 border-t border-[var(--border-subtle)] pt-2.5 text-xs text-[var(--text-secondary)]">
-                          <button
-                            type="button"
-                            onClick={() => toggleLikePost(post.id)}
-                            className={`inline-flex items-center gap-1 font-medium ${
-                              post.likedByMe ? "text-rose-500" : ""
-                            }`}
-                          >
-                            <Heart className={`h-4 w-4 ${post.likedByMe ? "fill-current" : ""}`} />
-                            <span>Appreciate ({post.likes})</span>
-                          </button>
-                          <span>{post.comments.length} Discussions</span>
-                        </div>
-                        {post.comments.length > 0 && (
-                          <div className="mt-2.5 space-y-1.5 border-t border-[var(--border-subtle)] pt-2.5">
-                            {post.comments.map((c) => (
-                              <div key={c.id} className="rounded-xl bg-[var(--bg-elevated)] px-3 py-1.5 text-xs">
-                                <span className="font-semibold">
-                                  {COUNTRY_FLAGS[c.country]} {c.author}
-                                </span>{" "}
-                                <span className="text-[var(--text-secondary)]">• {c.timestamp}</span>
-                                <p className="mt-0.5">{c.text}</p>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                        <form
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            addComment(post.id, commentInputs[post.id] ?? "");
-                            setCommentInputs((prev) => ({ ...prev, [post.id]: "" }));
-                          }}
-                          className="mt-2.5 flex gap-2"
-                        >
-                          <input
-                            type="text"
-                            value={commentInputs[post.id] ?? ""}
-                            onChange={(e) =>
-                              setCommentInputs((prev) => ({ ...prev, [post.id]: e.target.value }))
-                            }
-                            placeholder="Write a comment (+10 XP)..."
-                            className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs outline-none"
-                          />
-                          <button
-                            type="submit"
-                            className="rounded-xl bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold hover:mod-bar hover:text-white"
-                          >
-                            Reply
-                          </button>
-                        </form>
-                      </article>
-                    );
-                  })
-                )}
-              </div>
-            )}
-
-            {spaceTab === "roots" && (
-              <div className="brics-card grid gap-4 rounded-2xl p-5 sm:grid-cols-2 text-xs">
-                <div>
-                  <div className="font-bold">Cultural & Regional Roots</div>
-                  <p className="mt-1 text-[var(--text-secondary)]">
-                    {COUNTRY_FLAGS[profile.country]} {profile.city}, {profile.country}
-                  </p>
-                  {isMe && (
-                    <div className="mt-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 text-[11px]">
-                      <div>
-                        <strong>BricsID:</strong> <span className="font-mono">{bricsId.idNumber}</span>
-                      </div>
-                      <div className="mt-0.5">
-                        <strong>Trust Score:</strong> {bricsId.trustScore}/100 ({bricsId.kycStatus})
-                      </div>
-                    </div>
-                  )}
-                  <div className="mt-3 font-bold">Spoken Languages</div>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {profile.languages.map((l) => (
-                      <span key={l} className="mod-soft rounded-lg px-2.5 py-1 font-semibold">
-                        {l}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <div className="font-bold">Interests & Focus Areas</div>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {profile.interests.map((int) => (
-                      <span
-                        key={int}
-                        className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 font-medium"
-                      >
-                        {int}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {spaceTab === "circle" && (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {circleConnections.map((c) => (
-                  <button
-                    key={c.name}
-                    type="button"
-                    onClick={() => openCitizenSpace(c.name)}
-                    className="brics-card flex items-center gap-3 rounded-2xl p-3.5 text-left hover:mod-border"
-                  >
-                    <div className="flex h-11 w-11 items-center justify-center rounded-full mod-soft text-2xl">
-                      {COUNTRY_FLAGS[c.country]}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-xs font-bold">{c.name}</div>
-                      <div className="truncate text-[11px] text-[var(--text-secondary)]">
-                        {c.city} • {c.role}
-                      </div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        );
-      })()}
+      {tab === "feed" && selectedCitizenName && (
+        <CitizenSpaceView
+          citizenName={selectedCitizenName}
+          onBack={() => setSelectedCitizenName(null)}
+          onOpenCitizen={openCitizenSpace}
+        />
+      )}
 
       {/* TAB 1: SOCIAL FEED */}
       {tab === "feed" && !selectedCitizenName && (
@@ -867,9 +429,12 @@ export function SocialLiveModule() {
                       onClick={() => openCitizenSpace(post.author)}
                       className="flex items-center gap-2.5 text-left hover:opacity-90"
                     >
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full mod-soft text-lg">
-                        {COUNTRY_FLAGS[post.country]}
-                      </div>
+                      <CitizenAvatar
+                        name={post.author}
+                        country={post.country}
+                        verified={post.verified}
+                        size="md"
+                      />
                       <div>
                         <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold hover:underline">
                           <span>{post.author}</span>
@@ -961,7 +526,7 @@ export function SocialLiveModule() {
                       <button
                         type="button"
                         onClick={() => addToCart(attachedProd.id)}
-                        className="inline-flex items-center gap-1.5 rounded-xl mod-bar px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700"
+                        className="mod-btn inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold"
                       >
                         <ShoppingCart className="h-3.5 w-3.5" />
                         <span>Add to Cart</span>
@@ -986,7 +551,7 @@ export function SocialLiveModule() {
                         onClick={() =>
                           navigateTo("courses", { selectedCourseId: attachedCourse.id })
                         }
-                        className="inline-flex items-center gap-1.5 rounded-xl border mod-border px-3 py-1.5 text-xs font-semibold mod-text hover:mod-soft dark:text-teal-400"
+                        className="inline-flex items-center gap-1.5 rounded-xl border mod-border px-3 py-1.5 text-xs font-semibold mod-text hover:mod-soft"
                       >
                         <GraduationCap className="h-3.5 w-3.5" />
                         <span>View Course</span>
@@ -1152,6 +717,56 @@ export function SocialLiveModule() {
               </div>
             </div>
 
+            {/* BRICS+ Cultural Festivals */}
+            <div className="brics-card rounded-2xl p-4">
+              <div className="flex items-center gap-1.5 text-sm font-bold">
+                <CalendarDays className="h-4 w-4 mod-text" />
+                <h2>BRICS+ Cultural Festivals</h2>
+              </div>
+              <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                Celebrate heritage together or plan a local-currency trip
+              </p>
+              <div className="mt-3 space-y-2">
+                {BRICS_FESTIVALS.map((fest) => (
+                  <div
+                    key={fest.id}
+                    className={`rounded-xl border border-[var(--border-subtle)] bg-gradient-to-r ${fest.accent} p-2.5 text-xs`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold">
+                        {COUNTRY_FLAGS[fest.country]} {fest.name}
+                      </span>
+                      <span className="shrink-0 text-[10px] font-semibold text-[var(--text-secondary)]">
+                        {fest.date}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                      {fest.greeting} • {fest.tripStyle}
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          awardXP(10);
+                          showToast(`${fest.greeting} Celebrated ${fest.name} (+10 XP)`);
+                        }}
+                        className="mod-btn rounded-lg px-2 py-1 text-[10px] font-semibold"
+                      >
+                        Celebrate (+10 XP)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigateTo("life", { lifeTab: "trip" })}
+                        className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 px-2 py-1 text-[10px] font-semibold hover:mod-border"
+                      >
+                        Plan Trip →
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
             <div className="brics-card rounded-2xl p-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-bold">BricsMeet Live Rooms</h2>
@@ -1304,8 +919,8 @@ export function SocialLiveModule() {
               </div>
 
               {screenSharing ? (
-                <div className="flex h-64 flex-col items-center justify-center rounded-xl border border-teal-500/40 bg-slate-900 p-4 text-center">
-                  <MonitorUp className="mb-2 h-8 w-8 text-teal-400" />
+                <div className="mod-border flex h-64 flex-col items-center justify-center rounded-xl border bg-slate-900 p-4 text-center">
+                  <MonitorUp className="mod-text mb-2 h-8 w-8" />
                   <div className="text-sm font-bold">You are sharing: Q4 BRICS+ Export Tariff Sheet.xlsx</div>
                   <p className="mt-1 text-xs text-slate-400">
                     AI Live Co-Pilot is extracting HS codes for participants
@@ -1480,15 +1095,7 @@ export function SocialLiveModule() {
                   onSubmit={(e) => {
                     e.preventDefault();
                     if (!liveChatInput.trim()) return;
-                    const roomId = activeRoom.id;
-                    const senderName = `${bricsId.fullName.split(" ")[0]} (You)`;
-                    setLiveMessagesByRoom((prev) => ({
-                      ...prev,
-                      [roomId]: [
-                        ...(prev[roomId] ?? []),
-                        { id: `lm-${Date.now()}`, sender: senderName, text: liveChatInput.trim() },
-                      ],
-                    }));
+                    addLiveRoomMessage(activeRoom.id, liveChatInput.trim());
                     setLiveChatInput("");
                   }}
                   className="mt-2 flex gap-2"
@@ -1559,26 +1166,32 @@ export function SocialLiveModule() {
                     setActiveChatId(c.id);
                     markChatRead(c.id);
                   }}
-                  className={`flex w-full items-center justify-between rounded-xl p-3 text-left transition ${
+                  className={`flex w-full items-center justify-between gap-2 rounded-xl p-3 text-start transition ${
                     c.id === activeChat.id
                       ? "mod-btn"
                       : "hover:bg-[var(--bg-elevated)]"
                   }`}
                 >
-                  <div>
-                    <div className="text-xs font-bold">
-                      {COUNTRY_FLAGS[c.country]} {c.contactName}
-                    </div>
-                    <div
-                      className={`text-[11px] ${
-                        c.id === activeChat.id ? "text-teal-100" : "text-[var(--text-secondary)]"
-                      }`}
-                    >
-                      {c.contactRole}
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <CitizenAvatar
+                      name={c.contactName}
+                      country={c.country}
+                      verified={c.verified}
+                      size="sm"
+                    />
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-bold">{c.contactName}</div>
+                      <div
+                        className={`truncate text-[11px] ${
+                          c.id === activeChat.id ? "text-white/80" : "text-[var(--text-secondary)]"
+                        }`}
+                      >
+                        {c.contactRole}
+                      </div>
                     </div>
                   </div>
                   {c.unread > 0 && (
-                    <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                    <span className="shrink-0 rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white">
                       {c.unread}
                     </span>
                   )}
@@ -1587,16 +1200,22 @@ export function SocialLiveModule() {
             })()}
           </div>
 
-          <div className="flex h-[460px] flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 lg:col-span-2">
+          <div className="flex h-[520px] flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 lg:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
-              <div>
-                <div className="flex items-center gap-1.5 text-sm font-bold">
-                  <span>
-                    {COUNTRY_FLAGS[activeChat.country]} {activeChat.contactName}
-                  </span>
-                  {activeChat.verified && <ShieldCheck className="h-4 w-4 text-emerald-500" />}
+              <div className="flex items-center gap-2.5">
+                <CitizenAvatar
+                  name={activeChat.contactName}
+                  country={activeChat.country}
+                  verified={activeChat.verified}
+                  size="sm"
+                />
+                <div>
+                  <div className="flex items-center gap-1.5 text-sm font-bold">
+                    <span>{activeChat.contactName}</span>
+                    {activeChat.verified && <ShieldCheck className="h-4 w-4 text-emerald-500" />}
+                  </div>
+                  <div className="text-xs text-[var(--text-secondary)]">{activeChat.contactRole}</div>
                 </div>
-                <div className="text-xs text-[var(--text-secondary)]">{activeChat.contactRole}</div>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 <button
@@ -1625,52 +1244,205 @@ export function SocialLiveModule() {
             </div>
 
             <div className="flex-1 space-y-3 overflow-y-auto py-4">
-              {activeChat.messages.map((m) => (
-                <div
-                  key={m.id}
-                  className={`flex flex-col ${m.sender === "me" ? "items-end" : "items-start"}`}
-                >
+              {activeChat.messages.map((m) => {
+                const attachedProd =
+                  m.attachment?.kind === "product"
+                    ? RETAIL_PRODUCTS.find((p) => p.id === m.attachment?.productId)
+                    : null;
+                return (
                   <div
-                    className={`max-w-[80%] rounded-2xl px-3.5 py-2.5 text-xs ${
-                      m.sender === "me"
-                        ? "mod-btn"
-                        : "border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
-                    }`}
+                    key={m.id}
+                    className={`flex flex-col ${m.sender === "me" ? "items-end" : "items-start"}`}
                   >
-                    <p>{m.text}</p>
-                    {m.translatedText && (
-                      <p className="mt-1.5 border-t border-[var(--border-subtle)] pt-1.5 text-[11px] opacity-85">
-                        <strong>AI Translation:</strong> {m.translatedText}
-                      </p>
-                    )}
+                    <div
+                      className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs ${
+                        m.sender === "me"
+                          ? "mod-btn"
+                          : "border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
+                      }`}
+                    >
+                      <p>{m.text}</p>
+                      {attachedProd && (
+                        <div className="mt-2 rounded-xl border border-white/25 bg-[var(--bg-surface)] p-2.5 text-[var(--text-primary)]">
+                          <div className="text-[10px] font-bold uppercase text-amber-600 dark:text-amber-400">
+                            Product Card • {COUNTRY_FLAGS[attachedProd.country]} {attachedProd.country}
+                          </div>
+                          <div className="mt-0.5 font-semibold">{attachedProd.title}</div>
+                          <div className="mt-1 flex items-center justify-between gap-2">
+                            <span className="font-bold mod-text">
+                              {formatMoney(attachedProd.priceUSD, currency)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => addToCart(attachedProd.id)}
+                              className="mod-btn rounded-lg px-2.5 py-1 text-[10px] font-semibold"
+                            >
+                              Add to Cart
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                      {m.attachment?.kind === "escrow" && (
+                        <div className="mt-2 rounded-xl border border-white/25 bg-[var(--bg-surface)] p-2.5 text-[var(--text-primary)]">
+                          <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-emerald-600 dark:text-emerald-400">
+                            <Lock className="h-3 w-3" />
+                            <span>BricsPay Escrow Request</span>
+                          </div>
+                          <div className="mt-0.5 font-semibold">
+                            {m.attachment.title ?? "Trade Milestone Escrow"}
+                          </div>
+                          <div className="mt-1.5 flex items-center justify-between gap-2">
+                            <span className="font-bold mod-text">
+                              {formatMoney(m.attachment.amountBaseUSD ?? 0, currency)}
+                            </span>
+                            {m.attachment.paid ? (
+                              <span className="rounded-lg bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                                Escrow Funded ✓
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => payChatEscrowAttachment(activeChat.id, m.id)}
+                                className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-emerald-700"
+                              >
+                                Pay Escrow Now
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                      {m.translatedText && (
+                        <p className="mt-1.5 border-t border-[var(--border-subtle)] pt-1.5 text-[11px] opacity-85">
+                          <strong>AI Translation:</strong> {m.translatedText}
+                        </p>
+                      )}
+                    </div>
+                    <span className="mt-1 text-[10px] text-[var(--text-secondary)]">{m.time}</span>
                   </div>
-                  <span className="mt-1 text-[10px] text-[var(--text-secondary)]">{m.time}</span>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                sendChatMessage(activeChat.id, chatInput);
-                setChatInput("");
-              }}
-              className="flex gap-2 border-t border-[var(--border-subtle)] pt-3"
-            >
-              <input
-                type="text"
-                value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
-                placeholder="Type a message (auto-translated for recipient)..."
-                className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-xs outline-none focus:mod-border"
-              />
-              <button
-                type="submit"
-                className="mod-btn rounded-xl px-4 py-2 text-xs font-semibold"
+            {/* Attachment Toolbar */}
+            <div className="border-t border-[var(--border-subtle)] pt-2.5">
+              <div className="mb-2 flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setAttachPanel((p) => (p === "product" ? "none" : "product"))}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${
+                    attachPanel === "product"
+                      ? "mod-border mod-soft mod-text"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
+                  }`}
+                >
+                  <Package className="h-3 w-3" />
+                  <span>+ Product Card</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAttachPanel((p) => (p === "escrow" ? "none" : "escrow"))}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${
+                    attachPanel === "escrow"
+                      ? "mod-border mod-soft mod-text"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
+                  }`}
+                >
+                  <Lock className="h-3 w-3" />
+                  <span>+ Escrow Request</span>
+                </button>
+              </div>
+
+              {attachPanel === "product" && (
+                <div className="mb-2 flex gap-2 overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2">
+                  {RETAIL_PRODUCTS.slice(0, 5).map((prod) => (
+                    <button
+                      key={prod.id}
+                      type="button"
+                      onClick={() => {
+                        sendChatAttachment(
+                          activeChat.id,
+                          { kind: "product", productId: prod.id, title: prod.title },
+                          `Sharing ${prod.title} from BricsMart:`
+                        );
+                        setAttachPanel("none");
+                      }}
+                      className="shrink-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-start text-[11px] hover:mod-border"
+                    >
+                      <div className="max-w-[140px] truncate font-semibold">{prod.title}</div>
+                      <div className="mod-text font-bold">
+                        {formatMoney(prod.priceUSD, currency)}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {attachPanel === "escrow" && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const amt = Number(escrowAmountLocal);
+                    if (!escrowTitle.trim() || !Number.isFinite(amt) || amt <= 0) return;
+                    sendChatAttachment(
+                      activeChat.id,
+                      {
+                        kind: "escrow",
+                        title: escrowTitle.trim(),
+                        amountBaseUSD: amt / FX_RATES[currency],
+                        paid: false,
+                      },
+                      `Escrow milestone request (${amt.toLocaleString()} ${currency}):`
+                    );
+                    setAttachPanel("none");
+                  }}
+                  className="mb-2 flex flex-wrap gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2 text-xs"
+                >
+                  <input
+                    type="text"
+                    required
+                    value={escrowTitle}
+                    onChange={(e) => setEscrowTitle(e.target.value)}
+                    placeholder="Milestone title..."
+                    className="min-w-[150px] flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 outline-none"
+                  />
+                  <input
+                    type="number"
+                    required
+                    min={1}
+                    value={escrowAmountLocal}
+                    onChange={(e) => setEscrowAmountLocal(e.target.value)}
+                    placeholder={`Amount (${currency})`}
+                    className="w-28 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 outline-none"
+                  />
+                  <button type="submit" className="mod-btn rounded-lg px-3 py-1 font-semibold">
+                    Send ({currency})
+                  </button>
+                </form>
+              )}
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  sendChatMessage(activeChat.id, chatInput);
+                  setChatInput("");
+                }}
+                className="flex gap-2"
               >
-                Send
-              </button>
-            </form>
+                <input
+                  type="text"
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  placeholder="Type a message (auto-translated for recipient)..."
+                  className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-xs outline-none focus:mod-border"
+                />
+                <button
+                  type="submit"
+                  className="mod-btn rounded-xl px-4 py-2 text-xs font-semibold"
+                >
+                  Send
+                </button>
+              </form>
+            </div>
           </div>
         </div>
       )}
@@ -1776,25 +1548,20 @@ export function SocialLiveModule() {
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (!creatorTitle.trim()) return;
-                  setCustomCreators((prev) => [
-                    {
-                      id: `cr-u-${Date.now()}`,
-                      name: bricsId.fullName,
-                      handle: `@${bricsId.fullName.toLowerCase().replace(/\s+/g, "_")}`,
-                      country: bricsId.country,
-                      format: creatorNewFmt,
-                      followers: "1.2K",
-                      aiAuthScore: bricsId.kycStatus === "Verified" ? 95 : 82,
-                      title: creatorTitle.trim(),
-                      duration: creatorNewFmt === "Short Reel" ? "0:45" : creatorNewFmt === "Video" ? "8:15" : "2 min read",
-                      dubs: "AI Auto-Dubbed: 6 BRICS+ Languages",
-                      tipBase: 2,
-                      affiliateProdId: "b2c-1",
-                    },
-                    ...prev,
-                  ]);
-                  awardXP(40);
-                  showToast(`Published ${creatorNewFmt} to BricsCreators (+40 XP)!`);
+                  publishCreatorItem({
+                    id: `cr-u-${Date.now()}`,
+                    name: bricsId.fullName,
+                    handle: `@${bricsId.fullName.toLowerCase().replace(/\s+/g, "_")}`,
+                    country: bricsId.country,
+                    format: creatorNewFmt,
+                    followers: "1.2K",
+                    aiAuthScore: bricsId.kycStatus === "Verified" ? 95 : 82,
+                    title: creatorTitle.trim(),
+                    duration: creatorNewFmt === "Short Reel" ? "0:45" : creatorNewFmt === "Video" ? "8:15" : "2 min read",
+                    dubs: "AI Auto-Dubbed: 6 BRICS+ Languages",
+                    tipBase: 2,
+                    affiliateProdId: "b2c-1",
+                  });
                   setCreatorTitle("");
                   setCreatorStudioOpen(false);
                 }}
@@ -1839,7 +1606,6 @@ export function SocialLiveModule() {
             <div className="grid gap-4 lg:grid-cols-3">
               {creators.map((cr) => {
                 const isFollowing = Boolean(followedCreators[cr.id]);
-                const alreadyRewarded = Boolean(rewardedCreatorIds[cr.id]);
                 const linkedProd = RETAIL_PRODUCTS.find((p) => p.id === cr.affiliateProdId);
                 return (
                 <div key={cr.id} className="brics-card flex flex-col justify-between rounded-2xl p-4">
@@ -1867,18 +1633,7 @@ export function SocialLiveModule() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => {
-                          setFollowedCreators((prev) => ({ ...prev, [cr.id]: !isFollowing }));
-                          if (!isFollowing && !alreadyRewarded) {
-                            setRewardedCreatorIds((prev) => ({ ...prev, [cr.id]: true }));
-                            awardXP(10);
-                            showToast(`Following ${cr.name} (+10 XP)`);
-                          } else {
-                            showToast(
-                              isFollowing ? `Unfollowed ${cr.name}` : `Following ${cr.name}`
-                            );
-                          }
-                        }}
+                        onClick={() => toggleFollowCreator(cr.id, cr.name)}
                         className={`rounded-lg px-2 py-0.5 text-[11px] font-semibold ${
                           isFollowing ? "mod-soft" : "border border-[var(--border-subtle)]"
                         }`}

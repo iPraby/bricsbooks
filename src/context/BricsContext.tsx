@@ -32,7 +32,14 @@ import {
   TakedownTicket,
   GovDepartment,
   RoleOffboardRecord,
+  BricsLanguage,
+  ChatAttachment,
+  CitizenProfileCustomization,
+  CreatorItem,
+  PrintableVoucher,
+  ToastItem,
 } from "@/types/brics";
+import { getTranslations } from "@/data/i18n";
 import {
   COUNTRY_CODES,
   CURRENCY_SYMBOLS,
@@ -96,6 +103,27 @@ interface BricsState {
   jobs: BricsJob[];
   roleOnboardingCompleted: Record<string, boolean>;
   offboardedRoles: Partial<Record<UserRole, RoleOffboardRecord>>;
+  language: BricsLanguage;
+  toasts: ToastItem[];
+  rsvpEvents: Record<string, boolean>;
+  followedCreators: Record<string, boolean>;
+  rewardedCreatorIds: Record<string, boolean>;
+  customCreators: CreatorItem[];
+  liveMessagesByRoom: Record<string, { id: string; sender: string; text: string }[]>;
+  sharedCertIds: Record<string, boolean>;
+  citizenProfileMeta: CitizenProfileCustomization;
+  activeTourId: string | null;
+  tourStepIndex: number;
+  activeVoucher: PrintableVoucher | null;
+  socialTab: "feed" | "creators" | "live" | "chat";
+  activeRoomId: string;
+  activeChatId: string;
+  identityTab: "id" | "wallet" | "escrow" | "gamification";
+  coursesTab: "catalog" | "studio" | "pathways" | "talent";
+  selectedCourseId: string;
+  commerceTab: "b2c" | "b2b" | "logistics" | "export";
+  lifeTab: "care" | "flights" | "trip" | "wedding" | "bookings";
+  govTab: "tenders" | "clearances" | "advisories" | "policies";
   toastMessage: string | null;
 }
 
@@ -213,6 +241,30 @@ interface BricsContextValue extends BricsState {
   toggleOnboardingStep: (stepKey: string) => void;
   offboardRole: (role: UserRole, reason: string, handoverTo?: string) => void;
   reactivateRole: (role: UserRole) => void;
+  setLanguage: (lang: BricsLanguage) => void;
+  dismissToast: (id: string) => void;
+  setSocialTab: (tab: BricsState["socialTab"]) => void;
+  setActiveRoomId: (roomId: string) => void;
+  setActiveChatId: (chatId: string) => void;
+  setIdentityTab: (tab: BricsState["identityTab"]) => void;
+  setCoursesTab: (tab: BricsState["coursesTab"]) => void;
+  setSelectedCourseId: (courseId: string) => void;
+  setCommerceTab: (tab: BricsState["commerceTab"]) => void;
+  setLifeTab: (tab: BricsState["lifeTab"]) => void;
+  setGovTab: (tab: BricsState["govTab"]) => void;
+  toggleRsvpEvent: (title: string) => void;
+  toggleFollowCreator: (id: string, name: string) => void;
+  publishCreatorItem: (item: CreatorItem) => void;
+  addLiveRoomMessage: (roomId: string, text: string) => void;
+  markCertShared: (courseId: string) => void;
+  updateCitizenProfileMeta: (patch: Partial<CitizenProfileCustomization>) => void;
+  sendChatAttachment: (threadId: string, attachment: ChatAttachment, caption: string) => void;
+  payChatEscrowAttachment: (threadId: string, messageId: string) => void;
+  startTour: (tourId: string) => void;
+  setTourStep: (index: number) => void;
+  stopTour: () => void;
+  openVoucher: (voucher: PrintableVoucher) => void;
+  closeVoucher: () => void;
   resetDemo: () => void;
 }
 
@@ -358,7 +410,49 @@ const defaultState: Omit<BricsState, "toastMessage"> = {
   jobs: INITIAL_JOBS,
   roleOnboardingCompleted: {},
   offboardedRoles: {},
+  language: "en",
+  toasts: [],
+  rsvpEvents: {},
+  followedCreators: {},
+  rewardedCreatorIds: {},
+  customCreators: [],
+  liveMessagesByRoom: {
+    "room-1": [
+      { id: "lm-1", sender: "Wei Chen", text: "Welcome everyone! Sharing Shenzhen factory Q4 specs." },
+      { id: "lm-2", sender: "Elena Volkov", text: "Customs pre-clearance PDF uploaded to Deal Room." },
+    ],
+  },
+  sharedCertIds: {},
+  citizenProfileMeta: {
+    city: "Pune, Maharashtra",
+    bio: "Building India–UAE–Brazil CleanTech & local-currency trade bridges. Love chai, folk music & open-source AI.",
+    languages: ["Hindi", "English", "Marathi"],
+    interests: ["Clean Energy", "Cross-Border Trade", "Cultural Exchange"],
+  },
+  activeTourId: null,
+  tourStepIndex: 0,
+  activeVoucher: null,
+  socialTab: "feed",
+  activeRoomId: "room-1",
+  activeChatId: "chat-1",
+  identityTab: "id",
+  coursesTab: "catalog",
+  selectedCourseId: "course-1",
+  commerceTab: "b2c",
+  lifeTab: "care",
+  govTab: "tenders",
 };
+
+const VALID_SECTIONS: PrimarySection[] = [
+  "social",
+  "commerce",
+  "news",
+  "courses",
+  "investors",
+  "life",
+  "gov",
+  "identity",
+];
 
 const BricsContext = createContext<BricsContextValue | null>(null);
 
@@ -370,41 +464,107 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        setState((prev) => ({
-          ...prev,
-          ...parsed,
-          bricsId: { ...defaultState.bricsId, ...(parsed.bricsId ?? {}) },
-          walletBalances: { ...defaultState.walletBalances, ...(parsed.walletBalances ?? {}) },
-          toastMessage: null,
-        }));
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      let nextPatch: Partial<BricsState> = {};
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          nextPatch = {
+            ...parsed,
+            bricsId: { ...defaultState.bricsId, ...(parsed.bricsId ?? {}) },
+            walletBalances: { ...defaultState.walletBalances, ...(parsed.walletBalances ?? {}) },
+            citizenProfileMeta: {
+              ...defaultState.citizenProfileMeta,
+              ...(parsed.citizenProfileMeta ?? {}),
+            },
+            liveMessagesByRoom: {
+              ...defaultState.liveMessagesByRoom,
+              ...(parsed.liveMessagesByRoom ?? {}),
+            },
+          };
+        }
+      } catch {
+        // ignore corrupted storage
       }
-    } catch {
-      // ignore corrupted storage
-    }
-    setHydrated(true);
+      const rawHash = window.location.hash.replace(/^#/, "") as PrimarySection;
+      if (VALID_SECTIONS.includes(rawHash)) {
+        nextPatch.activeSection = rawHash;
+      }
+      setState((prev) => ({
+        ...prev,
+        ...nextPatch,
+        toasts: [],
+        activeVoucher: null,
+        toastMessage: null,
+      }));
+      setHydrated(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const h = window.location.hash.replace(/^#/, "") as PrimarySection;
+      if (VALID_SECTIONS.includes(h)) {
+        setState((prev) => (prev.activeSection === h ? prev : { ...prev, activeSection: h }));
+      }
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
   useEffect(() => {
     if (!hydrated) return;
+    if (window.location.hash !== `#${state.activeSection}`) {
+      window.history.replaceState(null, "", `#${state.activeSection}`);
+    }
+    const t = getTranslations(state.language);
+    const sectionTitle = t.nav[state.activeSection]?.label ?? "Bricsbooks";
+    document.title = `${sectionTitle} | Bricsbooks.com`;
+  }, [state.activeSection, state.language, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) return;
     try {
-      const { toastMessage: _t, ...persistable } = state;
+      const {
+        toastMessage: _t,
+        toasts: _ts,
+        activeVoucher: _v,
+        ...persistable
+      } = state;
       void _t;
+      void _ts;
+      void _v;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(persistable));
     } catch {
       // ignore quota errors
     }
   }, [state, hydrated]);
 
+  const dismissToast = (id: string) => {
+    setState((prev) => {
+      const next = prev.toasts.filter((t) => t.id !== id);
+      return {
+        ...prev,
+        toasts: next,
+        toastMessage: next[next.length - 1]?.message ?? null,
+      };
+    });
+  };
+
   const showToast = (msg: string) => {
-    setState((prev) => ({ ...prev, toastMessage: msg }));
+    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setState((prev) => {
+      const next = [...prev.toasts.slice(-2), { id, message: msg }];
+      return { ...prev, toasts: next, toastMessage: msg };
+    });
     setTimeout(() => {
-      setState((prev) =>
-        prev.toastMessage === msg ? { ...prev, toastMessage: null } : prev
-      );
+      dismissToast(id);
     }, 3400);
   };
 
@@ -466,7 +626,20 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({ ...prev, activeSection, deepLink: {} }));
 
   const navigateTo = (activeSection: PrimarySection, target: DeepLinkTarget = {}) =>
-    setState((prev) => ({ ...prev, activeSection, deepLink: target }));
+    setState((prev) => ({
+      ...prev,
+      activeSection,
+      deepLink: target,
+      socialTab: target.socialTab ?? prev.socialTab,
+      activeRoomId: target.selectedRoomId ?? prev.activeRoomId,
+      activeChatId: target.selectedChatAuthor ?? prev.activeChatId,
+      identityTab: target.identityTab ?? prev.identityTab,
+      coursesTab: target.coursesTab ?? prev.coursesTab,
+      selectedCourseId: target.selectedCourseId ?? prev.selectedCourseId,
+      commerceTab: target.commerceTab ?? prev.commerceTab,
+      lifeTab: target.lifeTab ?? prev.lifeTab,
+      govTab: target.govTab ?? prev.govTab,
+    }));
 
   const clearDeepLink = () =>
     setState((prev) => ({ ...prev, deepLink: {} }));
@@ -616,6 +789,8 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
       setState((prev) => ({
         ...prev,
         activeSection: "social",
+        socialTab: "chat",
+        activeChatId: existing.id,
         deepLink: { socialTab: "chat", selectedChatAuthor: existing.id },
       }));
       return;
@@ -641,6 +816,8 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       chats: [newThread, ...prev.chats],
       activeSection: "social",
+      socialTab: "chat",
+      activeChatId: newId,
       deepLink: { socialTab: "chat", selectedChatAuthor: newId },
     }));
   };
@@ -1938,13 +2115,216 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
     showToast(`Reactivated ${targetRole} role!`);
   };
 
+  const setLanguage = (language: BricsLanguage) =>
+    setState((prev) => ({ ...prev, language }));
+
+  const setSocialTab = (socialTab: BricsState["socialTab"]) =>
+    setState((prev) => ({ ...prev, socialTab }));
+
+  const setActiveRoomId = (activeRoomId: string) =>
+    setState((prev) => ({ ...prev, activeRoomId }));
+
+  const setActiveChatId = (activeChatId: string) =>
+    setState((prev) => ({ ...prev, activeChatId }));
+
+  const setIdentityTab = (identityTab: BricsState["identityTab"]) =>
+    setState((prev) => ({ ...prev, identityTab }));
+
+  const setCoursesTab = (coursesTab: BricsState["coursesTab"]) =>
+    setState((prev) => ({ ...prev, coursesTab }));
+
+  const setSelectedCourseId = (selectedCourseId: string) =>
+    setState((prev) => ({ ...prev, selectedCourseId }));
+
+  const setCommerceTab = (commerceTab: BricsState["commerceTab"]) =>
+    setState((prev) => ({ ...prev, commerceTab }));
+
+  const setLifeTab = (lifeTab: BricsState["lifeTab"]) =>
+    setState((prev) => ({ ...prev, lifeTab }));
+
+  const setGovTab = (govTab: BricsState["govTab"]) =>
+    setState((prev) => ({ ...prev, govTab }));
+
+  const toggleRsvpEvent = (title: string) => {
+    const already = Boolean(state.rsvpEvents[title]);
+    if (already) return;
+    setState((prev) => ({
+      ...prev,
+      rsvpEvents: { ...prev.rsvpEvents, [title]: true },
+      xp: prev.xp + 30,
+    }));
+    showToast(`RSVP confirmed for "${title}" (+30 XP)`);
+  };
+
+  const toggleFollowCreator = (id: string, name: string) => {
+    const isFollowing = Boolean(state.followedCreators[id]);
+    const alreadyRewarded = Boolean(state.rewardedCreatorIds[id]);
+    setState((prev) => ({
+      ...prev,
+      followedCreators: { ...prev.followedCreators, [id]: !isFollowing },
+      rewardedCreatorIds:
+        !isFollowing && !alreadyRewarded
+          ? { ...prev.rewardedCreatorIds, [id]: true }
+          : prev.rewardedCreatorIds,
+      xp: prev.xp + (!isFollowing && !alreadyRewarded ? 10 : 0),
+    }));
+    if (!isFollowing && !alreadyRewarded) {
+      showToast(`Following ${name} (+10 XP)`);
+    } else {
+      showToast(isFollowing ? `Unfollowed ${name}` : `Following ${name}`);
+    }
+  };
+
+  const publishCreatorItem = (item: CreatorItem) => {
+    setState((prev) => ({
+      ...prev,
+      customCreators: [item, ...prev.customCreators],
+      xp: prev.xp + 40,
+    }));
+    showToast(`Published ${item.format} to BricsCreators (+40 XP)!`);
+  };
+
+  const addLiveRoomMessage = (roomId: string, text: string) => {
+    if (!text.trim()) return;
+    setState((prev) => {
+      const existing = prev.liveMessagesByRoom[roomId] ?? [];
+      return {
+        ...prev,
+        liveMessagesByRoom: {
+          ...prev.liveMessagesByRoom,
+          [roomId]: [
+            ...existing,
+            {
+              id: `lm-${Date.now()}`,
+              sender: prev.bricsId.fullName,
+              text: text.trim(),
+            },
+          ],
+        },
+      };
+    });
+  };
+
+  const markCertShared = (courseId: string) => {
+    setState((prev) => ({
+      ...prev,
+      sharedCertIds: { ...prev.sharedCertIds, [courseId]: true },
+    }));
+  };
+
+  const updateCitizenProfileMeta = (patch: Partial<CitizenProfileCustomization>) => {
+    setState((prev) => ({
+      ...prev,
+      citizenProfileMeta: { ...prev.citizenProfileMeta, ...patch },
+    }));
+    showToast("Updated Citizen Space profile!");
+  };
+
+  const sendChatAttachment = (
+    threadId: string,
+    attachment: ChatAttachment,
+    caption: string
+  ) => {
+    setState((prev) => ({
+      ...prev,
+      chats: prev.chats.map((c) =>
+        c.id === threadId
+          ? {
+              ...c,
+              unread: 0,
+              messages: [
+                ...c.messages,
+                {
+                  id: `m-att-${Date.now()}`,
+                  sender: "me",
+                  text: caption,
+                  time: "Now",
+                  attachment,
+                },
+              ],
+            }
+          : c
+      ),
+    }));
+    showToast(
+      attachment.kind === "product"
+        ? "Shared BricsMart product card in BricsChat"
+        : "Sent BricsPay Escrow payment request in BricsChat"
+    );
+  };
+
+  const payChatEscrowAttachment = (threadId: string, messageId: string) => {
+    const thread = state.chats.find((c) => c.id === threadId);
+    const msg = thread?.messages.find((m) => m.id === messageId);
+    const att = msg?.attachment;
+    if (!thread || !att || att.kind !== "escrow" || att.paid) return;
+    const baseUSD = att.amountBaseUSD ?? 25;
+    const cost = Number((baseUSD * FX_RATES[state.currency]).toFixed(2));
+    if (state.walletBalances[state.currency] < cost) {
+      showToast(`Insufficient ${state.currency} balance to pay escrow request.`);
+      return;
+    }
+    setState((prev) => ({
+      ...prev,
+      walletBalances: {
+        ...prev.walletBalances,
+        [prev.currency]: Number((prev.walletBalances[prev.currency] - cost).toFixed(2)),
+      },
+      transactions: [
+        {
+          id: `tx-${Date.now()}`,
+          type: "Escrow",
+          title: `BricsChat Escrow: ${att.title ?? thread.contactName}`,
+          amount: cost,
+          currency: prev.currency,
+          timestamp: "Just now",
+          status: "Escrow Held",
+        },
+        ...prev.transactions,
+      ],
+      chats: prev.chats.map((c) =>
+        c.id === threadId
+          ? {
+              ...c,
+              messages: c.messages.map((m) =>
+                m.id === messageId && m.attachment
+                  ? { ...m, attachment: { ...m.attachment, paid: true } }
+                  : m
+              ),
+            }
+          : c
+      ),
+      xp: prev.xp + 30,
+    }));
+    showToast(`Locked ${CURRENCY_SYMBOLS[state.currency]}${cost.toLocaleString()} in BricsPay Escrow (+30 XP)!`);
+  };
+
+  const startTour = (activeTourId: string) =>
+    setState((prev) => ({ ...prev, activeTourId, tourStepIndex: 0 }));
+
+  const setTourStep = (tourStepIndex: number) =>
+    setState((prev) => ({ ...prev, tourStepIndex }));
+
+  const stopTour = () =>
+    setState((prev) => ({ ...prev, activeTourId: null, tourStepIndex: 0 }));
+
+  const openVoucher = (activeVoucher: PrintableVoucher) =>
+    setState((prev) => ({ ...prev, activeVoucher }));
+
+  const closeVoucher = () =>
+    setState((prev) => ({ ...prev, activeVoucher: null }));
+
   const resetDemo = () => {
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch {
       // ignore
     }
-    setState({ ...defaultState, toastMessage: "Demo data reset to defaults!" });
+    setState({
+      ...defaultState,
+      toasts: [{ id: `reset-${Date.now()}`, message: "Demo data reset to defaults!" }],
+      toastMessage: "Demo data reset to defaults!",
+    });
   };
 
   return (
@@ -2017,6 +2397,30 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
         toggleOnboardingStep,
         offboardRole,
         reactivateRole,
+        setLanguage,
+        dismissToast,
+        setSocialTab,
+        setActiveRoomId,
+        setActiveChatId,
+        setIdentityTab,
+        setCoursesTab,
+        setSelectedCourseId,
+        setCommerceTab,
+        setLifeTab,
+        setGovTab,
+        toggleRsvpEvent,
+        toggleFollowCreator,
+        publishCreatorItem,
+        addLiveRoomMessage,
+        markCertShared,
+        updateCitizenProfileMeta,
+        sendChatAttachment,
+        payChatEscrowAttachment,
+        startTour,
+        setTourStep,
+        stopTour,
+        openVoucher,
+        closeVoucher,
         clearAiPromptSeed,
         resetDemo,
       }}
