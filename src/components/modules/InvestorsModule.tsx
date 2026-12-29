@@ -24,6 +24,7 @@ export function InvestorsModule() {
   } = useBrics();
 
   const [sectorFilter, setSectorFilter] = useState("All");
+  const [committedOnly, setCommittedOnly] = useState(false);
   const [ticketMultipliers, setTicketMultipliers] = useState<Record<string, number>>({});
   const [pitchOpen, setPitchOpen] = useState(false);
   const [pitchName, setPitchName] = useState("");
@@ -48,6 +49,7 @@ export function InvestorsModule() {
 
   const filteredDeals = deals.filter((d) => {
     const matchSector = sectorFilter === "All" || d.sector === sectorFilter;
+    const matchCommitted = !committedOnly || Boolean(d.interestedByMe);
     const q = searchQuery.toLowerCase();
     const matchSearch =
       !searchQuery.trim() ||
@@ -56,7 +58,7 @@ export function InvestorsModule() {
       d.founder.toLowerCase().includes(q) ||
       d.country.toLowerCase().includes(q) ||
       d.sector.toLowerCase().includes(q);
-    return matchSector && matchSearch;
+    return matchSector && matchCommitted && matchSearch;
   });
 
   return (
@@ -91,6 +93,17 @@ export function InvestorsModule() {
                 {s}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => setCommittedOnly((v) => !v)}
+              className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                committedOnly
+                  ? "bg-emerald-600 text-white"
+                  : "border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
+              }`}
+            >
+              {committedOnly ? "My Commits ✓" : "My Commits"}
+            </button>
           </div>
         </div>
       </div>
@@ -105,7 +118,7 @@ export function InvestorsModule() {
               sector: pitchSector,
               stage: pitchStage,
               askLocal: pitchAskLocal,
-              minTicketLocal: pitchMinLocal,
+              minTicketLocal: Math.min(pitchMinLocal, pitchAskLocal),
             });
             setPitchName("");
             setPitchTagline("");
@@ -191,7 +204,19 @@ export function InvestorsModule() {
 
       {filteredDeals.length === 0 ? (
         <div className="brics-card rounded-2xl p-6 text-center text-xs text-[var(--text-secondary)]">
-          No BricsVentures deals match your current sector or search filter.
+          <p>No BricsVentures deals match your current sector, commit, or search filter.</p>
+          {(sectorFilter !== "All" || committedOnly) && (
+            <button
+              type="button"
+              onClick={() => {
+                setSectorFilter("All");
+                setCommittedOnly(false);
+              }}
+              className="mod-btn mt-3 rounded-xl px-3 py-1.5 text-xs font-semibold"
+            >
+              Reset Deal Filters
+            </button>
+          )}
         </div>
       ) : (
       <div className="grid gap-4 lg:grid-cols-3">
