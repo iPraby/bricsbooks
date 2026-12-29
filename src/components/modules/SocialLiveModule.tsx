@@ -1195,20 +1195,38 @@ export function SocialLiveModule() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              {liveRooms.map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  onClick={() => setActiveRoomId(r.id)}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${
-                    r.id === activeRoom.id
-                      ? "mod-btn"
-                      : "border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
-                  }`}
-                >
-                  {COUNTRY_FLAGS[r.hostCountry]} {r.title}
-                </button>
-              ))}
+              {(() => {
+                const q = searchQuery.toLowerCase();
+                const filteredRooms = liveRooms.filter(
+                  (r) =>
+                    !searchQuery.trim() ||
+                    r.title.toLowerCase().includes(q) ||
+                    r.category.toLowerCase().includes(q) ||
+                    r.host.toLowerCase().includes(q) ||
+                    r.hostCountry.toLowerCase().includes(q)
+                );
+                if (filteredRooms.length === 0) {
+                  return (
+                    <span className="text-xs text-[var(--text-secondary)]">
+                      No live rooms match &ldquo;{searchQuery}&rdquo; (showing active room).
+                    </span>
+                  );
+                }
+                return filteredRooms.map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => setActiveRoomId(r.id)}
+                    className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${
+                      r.id === activeRoom.id
+                        ? "mod-btn"
+                        : "border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+                    }`}
+                  >
+                    {COUNTRY_FLAGS[r.hostCountry]} {r.title}
+                  </button>
+                ));
+              })()}
             </div>
             <button
               type="button"
