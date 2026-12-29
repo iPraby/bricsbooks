@@ -218,15 +218,36 @@ export function IdentityWalletModule() {
                 <div className="text-slate-400">
                   {role === "Government" ? "Gov BricsID Number" : "BricsID Number"}
                 </div>
-                <div className="mt-0.5 font-mono text-sm font-bold">
-                  {role === "Government"
-                    ? formatGovBricsId(
-                        bricsId.country,
-                        bricsId.govTier ?? "FED",
-                        bricsId.govDepartment ?? "Commerce & Customs",
-                        bricsId.govGrade ?? "L2"
-                      )
-                    : bricsId.idNumber}
+                <div className="mt-0.5 flex items-center gap-2 font-mono text-sm font-bold">
+                  <span>
+                    {role === "Government"
+                      ? formatGovBricsId(
+                          bricsId.country,
+                          bricsId.govTier ?? "FED",
+                          bricsId.govDepartment ?? "Commerce & Customs",
+                          bricsId.govGrade ?? "L2"
+                        )
+                      : bricsId.idNumber}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const val =
+                        role === "Government"
+                          ? formatGovBricsId(
+                              bricsId.country,
+                              bricsId.govTier ?? "FED",
+                              bricsId.govDepartment ?? "Commerce & Customs",
+                              bricsId.govGrade ?? "L2"
+                            )
+                          : bricsId.idNumber;
+                      navigator.clipboard?.writeText(val);
+                      showToast(`Copied ${val}`);
+                    }}
+                    className="rounded-md border border-white/20 bg-white/10 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-teal-200 hover:bg-white/20"
+                  >
+                    Copy
+                  </button>
                 </div>
               </div>
               <div>
@@ -667,9 +688,23 @@ export function IdentityWalletModule() {
           <div className="grid gap-5 lg:grid-cols-3">
             {/* FX Swap */}
             <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-              <div className="flex items-center gap-2 text-sm font-bold">
-                <ArrowLeftRight className="h-4 w-4 mod-text" />
-                <span>Zero-Spread BRICS+ FX Swap</span>
+              <div className="flex items-center justify-between gap-2 text-sm font-bold">
+                <span className="flex items-center gap-2">
+                  <ArrowLeftRight className="h-4 w-4 mod-text" />
+                  <span>Zero-Spread BRICS+ FX Swap</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const prevFrom = swapFrom;
+                    setSwapFrom(swapTo);
+                    setSwapTo(prevFrom);
+                  }}
+                  className="rounded-lg border border-[var(--border-subtle)] px-2 py-0.5 text-[11px] font-semibold hover:mod-border"
+                  title="Flip currencies"
+                >
+                  Flip ⇄
+                </button>
               </div>
               <div className="mt-3 space-y-2.5 text-xs">
                 <div className="grid grid-cols-2 gap-2">
