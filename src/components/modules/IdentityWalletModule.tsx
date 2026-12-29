@@ -352,7 +352,13 @@ export function IdentityWalletModule() {
                 <div className="grid grid-cols-2 gap-2">
                   <select
                     value={swapFrom}
-                    onChange={(e) => setSwapFrom(e.target.value as CurrencyCode)}
+                    onChange={(e) => {
+                      const nextFrom = e.target.value as CurrencyCode;
+                      setSwapFrom(nextFrom);
+                      if (nextFrom === swapTo) {
+                        setSwapTo(CURRENCIES.find((c) => c !== nextFrom) ?? "CNY");
+                      }
+                    }}
                     className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-2"
                   >
                     {CURRENCIES.map((c) => (
@@ -363,7 +369,13 @@ export function IdentityWalletModule() {
                   </select>
                   <select
                     value={swapTo}
-                    onChange={(e) => setSwapTo(e.target.value as CurrencyCode)}
+                    onChange={(e) => {
+                      const nextTo = e.target.value as CurrencyCode;
+                      setSwapTo(nextTo);
+                      if (nextTo === swapFrom) {
+                        setSwapFrom(CURRENCIES.find((c) => c !== nextTo) ?? "INR");
+                      }
+                    }}
                     className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-2"
                   >
                     {CURRENCIES.map((c) => (

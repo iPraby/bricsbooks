@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   HeartPulse,
   Plane,
@@ -120,6 +120,7 @@ const FLIGHTS = [
 export function LifeModule() {
   const {
     currency,
+    searchQuery,
     bookLifeServiceWithWallet,
     refundLifeBooking,
     lifeBookings,
@@ -180,6 +181,10 @@ export function LifeModule() {
     buildItinerary("UAE", 5, "Cultural & Heritage")
   );
 
+  useEffect(() => {
+    setGeneratedDays(buildItinerary(tripDest, tripDays, tripStyle));
+  }, [tripDest, tripDays, tripStyle]);
+
   // Wedding Planner state
   const [weddingTheme, setWeddingTheme] = useState("Royal Jaipur Heritage Wedding (India)");
   const [weddingGuests, setWeddingGuests] = useState(180);
@@ -192,8 +197,22 @@ export function LifeModule() {
     "Dental & Cosmetic",
   ];
 
-  const filteredHospitals = HOSPITALS.filter(
-    (h) => specialtyFilter === "All" || h.specialty === specialtyFilter
+  const filteredHospitals = HOSPITALS.filter((h) => {
+    const matchSpec = specialtyFilter === "All" || h.specialty === specialtyFilter;
+    const matchSearch =
+      !searchQuery.trim() ||
+      h.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      h.procedure.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      h.country.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchSpec && matchSearch;
+  });
+
+  const filteredFlights = FLIGHTS.filter(
+    (fl) =>
+      !searchQuery.trim() ||
+      fl.route.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      fl.airline.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      fl.country.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const completedWedding = weddingTasks.filter((t) => t.done).length;
@@ -326,6 +345,11 @@ export function LifeModule() {
               </div>
             ))}
           </div>
+          {filteredHospitals.length === 0 && (
+            <div className="brics-card rounded-2xl p-6 text-center text-xs text-[var(--text-secondary)]">
+              No BricsCare hospitals match your current specialty or search filter.
+            </div>
+          )}
         </div>
       )}
 
@@ -359,7 +383,7 @@ export function LifeModule() {
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            {FLIGHTS.map((fl) => (
+            {filteredFlights.map((fl) => (
               <div key={fl.id} className="brics-card rounded-2xl p-4">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-[var(--text-secondary)]">{fl.airline}</span>

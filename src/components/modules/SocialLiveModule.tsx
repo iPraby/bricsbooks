@@ -501,8 +501,19 @@ export function SocialLiveModule() {
                     }
                     return (
                       <article key={post.id} className="brics-card rounded-2xl p-4">
-                        <div className="text-xs text-[var(--text-secondary)]">
-                          {post.timestamp} • <span className="mod-text">{post.channel}</span>
+                        <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+                          <span>
+                            {post.timestamp} • <span className="mod-text">{post.channel}</span>
+                          </span>
+                          {post.author === bricsId.fullName && (
+                            <button
+                              type="button"
+                              onClick={() => deletePost(post.id)}
+                              className="rounded-lg border border-rose-500/35 px-2 py-0.5 text-[11px] font-medium text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
+                            >
+                              Delete
+                            </button>
+                          )}
                         </div>
                         <p className="mt-2 text-sm leading-relaxed">{post.content}</p>
                         <div className="mt-3 flex items-center gap-4 border-t border-[var(--border-subtle)] pt-2.5 text-xs text-[var(--text-secondary)]">
@@ -518,6 +529,43 @@ export function SocialLiveModule() {
                           </button>
                           <span>{post.comments.length} Discussions</span>
                         </div>
+                        {post.comments.length > 0 && (
+                          <div className="mt-2.5 space-y-1.5 border-t border-[var(--border-subtle)] pt-2.5">
+                            {post.comments.map((c) => (
+                              <div key={c.id} className="rounded-xl bg-[var(--bg-elevated)] px-3 py-1.5 text-xs">
+                                <span className="font-semibold">
+                                  {COUNTRY_FLAGS[c.country]} {c.author}
+                                </span>{" "}
+                                <span className="text-[var(--text-secondary)]">• {c.timestamp}</span>
+                                <p className="mt-0.5">{c.text}</p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            addComment(post.id, commentInputs[post.id] ?? "");
+                            setCommentInputs((prev) => ({ ...prev, [post.id]: "" }));
+                          }}
+                          className="mt-2.5 flex gap-2"
+                        >
+                          <input
+                            type="text"
+                            value={commentInputs[post.id] ?? ""}
+                            onChange={(e) =>
+                              setCommentInputs((prev) => ({ ...prev, [post.id]: e.target.value }))
+                            }
+                            placeholder="Write a comment (+10 XP)..."
+                            className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs outline-none"
+                          />
+                          <button
+                            type="submit"
+                            className="rounded-xl bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold hover:mod-bar hover:text-white"
+                          >
+                            Reply
+                          </button>
+                        </form>
                       </article>
                     );
                   })
@@ -532,6 +580,16 @@ export function SocialLiveModule() {
                   <p className="mt-1 text-[var(--text-secondary)]">
                     {COUNTRY_FLAGS[profile.country]} {profile.city}, {profile.country}
                   </p>
+                  {isMe && (
+                    <div className="mt-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 text-[11px]">
+                      <div>
+                        <strong>BricsID:</strong> <span className="font-mono">{bricsId.idNumber}</span>
+                      </div>
+                      <div className="mt-0.5">
+                        <strong>Trust Score:</strong> {bricsId.trustScore}/100 ({bricsId.kycStatus})
+                      </div>
+                    </div>
+                  )}
                   <div className="mt-3 font-bold">Spoken Languages</div>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {profile.languages.map((l) => (
@@ -1410,6 +1468,20 @@ export function SocialLiveModule() {
                     <Send className="h-3.5 w-3.5" />
                   </button>
                 </form>
+                <button
+                  type="button"
+                  onClick={() => {
+                    createPost(
+                      `[BricsMeet Summary] "${activeRoom.title}" hosted by ${activeRoom.host} (${activeRoom.viewers} watching) — Key takeaway: ${activeRoom.captions[0]?.translated ?? "Cross-border BRICS+ collaboration active."}`,
+                      "#CrossBorderTrade"
+                    );
+                    awardXP(20);
+                  }}
+                  className="mod-border mod-soft mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border py-1.5 text-[11px] font-semibold"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>Publish AI Meeting Notes to BricsStream (+20 XP)</span>
+                </button>
               </div>
             </div>
           </div>

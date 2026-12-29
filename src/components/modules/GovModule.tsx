@@ -49,6 +49,7 @@ const UNIVERSITY_SCHOOLS: UniversitySchool[] = [
 export function GovModule() {
   const {
     currency,
+    searchQuery,
     createPost,
     posts,
     bricsId,
@@ -104,6 +105,21 @@ export function GovModule() {
   const activeDeptMeta =
     GOV_DEPARTMENTS.find((d) => d.id === activeDept) ?? GOV_DEPARTMENTS[0];
   const fullGovId = formatGovBricsId(bricsId.country, govTier, activeDept, govGrade);
+
+  const filteredTenders = govTenders.filter(
+    (t) =>
+      !searchQuery.trim() ||
+      t.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      t.agency.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+  const filteredClearances = govClearances.filter(
+    (c) =>
+      !searchQuery.trim() ||
+      c.applicant.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      c.type.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      c.ref.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+  const officialAdvisories = posts.filter((p) => p.content.startsWith("[OFFICIAL ADVISORY]"));
 
   return (
     <div className="space-y-5">
@@ -199,7 +215,12 @@ export function GovModule() {
       {tab === "tenders" && (
         <div className="grid gap-5 lg:grid-cols-3">
           <div className="space-y-4 lg:col-span-2">
-            {govTenders.map((ten) => (
+            {filteredTenders.length === 0 && (
+              <div className="brics-card rounded-2xl p-6 text-center text-xs text-[var(--text-secondary)]">
+                No G2B tenders match your search.
+              </div>
+            )}
+            {filteredTenders.map((ten) => (
               <div key={ten.id} className="brics-card rounded-2xl p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="rounded-lg bg-[var(--bg-elevated)] px-2.5 py-0.5 font-semibold">
@@ -341,7 +362,12 @@ export function GovModule() {
             </button>
           </form>
 
-          {govClearances.map((clr) => (
+          {filteredClearances.length === 0 && (
+            <div className="brics-card rounded-2xl p-8 text-center text-sm text-[var(--muted)]">
+              No export/import clearances match your current global search.
+            </div>
+          )}
+          {filteredClearances.map((clr) => (
             <div
               key={clr.id}
               className="brics-card flex flex-wrap items-center justify-between gap-4 rounded-2xl p-4"
@@ -421,6 +447,22 @@ export function GovModule() {
             >
               Publish Verified Advisory to BricsStream
             </button>
+            {officialAdvisories.length > 0 && (
+              <div className="mt-4 space-y-2 border-t border-[var(--border)] pt-3">
+                <p className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
+                  Recent Broadcasted Advisories ({officialAdvisories.length})
+                </p>
+                {officialAdvisories.slice(0, 3).map((adv) => (
+                  <div
+                    key={adv.id}
+                    className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-2.5 text-xs"
+                  >
+                    <p className="font-semibold text-[var(--text)]">{adv.author}</p>
+                    <p className="mt-0.5 line-clamp-2 text-[var(--muted)]">{adv.content}</p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="brics-card rounded-2xl p-5">

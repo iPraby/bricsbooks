@@ -505,7 +505,7 @@ export function CoursesModule() {
             </form>
           </div>
 
-          {/* Live Syllabus Preview */}
+          {/* Live Syllabus Preview & Custom Lesson Adder */}
           <div className="brics-card rounded-2xl p-5">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold">AI-Assisted Syllabus & Quality Preview</h3>
@@ -527,6 +527,24 @@ export function CoursesModule() {
                 </div>
               ))}
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                const nextNum = generatedLessons.length + 1;
+                setGeneratedLessons((prev) => [
+                  ...prev,
+                  {
+                    title: `${nextNum}. Practical Case Study & Live Q&A`,
+                    duration: "16:00",
+                    aiTakeaway: "Custom faculty module with auto-translated subtitles.",
+                  },
+                ]);
+                showToast(`Added Module ${nextNum} to syllabus`);
+              }}
+              className="mt-3 w-full rounded-xl border border-[var(--border-subtle)] py-2 text-xs font-semibold hover:mod-border"
+            >
+              + Add Custom Lesson Module
+            </button>
           </div>
         </div>
       )}
@@ -537,7 +555,7 @@ export function CoursesModule() {
           <div className="brics-card rounded-2xl p-5">
             <h2 className="text-base font-bold">BRICS+ Digital Degree & Diploma Pathways</h2>
             <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              Stackable micro-courses recognized across BRICS+ partner universities & employers
+              Click any pathway to explore matching courses in the Catalog
             </p>
             <div className="mt-4 space-y-3 text-xs">
               {[
@@ -545,28 +563,37 @@ export function CoursesModule() {
                   title: "B.Sc. / Diploma in Cross-Border Trade & Sovereign FinTech",
                   credits: "24 Credits • 6 Courses",
                   partner: "Mumbai • São Paulo • Dubai Joint Track",
+                  school: "Trade & FinTech" as UniversitySchool,
                 },
                 {
                   title: "M.Tech / Fellowship in Multilingual Sovereign AI",
                   credits: "30 Credits • 8 Courses",
                   partner: "Bengaluru • Shenzhen • Moscow Research Track",
+                  school: "Sovereign AI" as UniversitySchool,
                 },
                 {
                   title: "Certificate in BRICS+ Cultural Diplomacy & Languages",
                   credits: "12 Credits • 3 Courses",
                   partner: "Open Community Track (Free)",
+                  school: "Languages & Culture" as UniversitySchool,
                 },
               ].map((deg) => (
-                <div
+                <button
                   key={deg.title}
-                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5"
+                  type="button"
+                  onClick={() => {
+                    setSchoolFilter(deg.school);
+                    setTab("catalog");
+                    showToast(`Filtered Catalog to School of ${deg.school}`);
+                  }}
+                  className="block w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 text-left transition hover:mod-border"
                 >
                   <div className="font-bold">{deg.title}</div>
                   <div className="mod-text mt-1 text-[11px] font-semibold">{deg.credits}</div>
                   <div className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
                     {deg.partner}
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           </div>
