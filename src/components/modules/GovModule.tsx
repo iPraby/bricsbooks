@@ -71,6 +71,10 @@ export function GovModule() {
   } = useBrics();
 
   const [tab, setTab] = useState<"tenders" | "clearances" | "advisories" | "policies">("tenders");
+  const [clrStatusFilter, setClrStatusFilter] = useState<"All" | "Pending" | "Approved" | "Flagged">("All");
+  const [ticketStatusFilter, setTicketStatusFilter] = useState<
+    "All" | "Pending BRICS Review" | "Executed" | "Rejected"
+  >("All");
   const [policyCountry, setPolicyCountry] = useState<BricsCountry>(bricsId.country);
   const [clrType, setClrType] = useState("Medical e-Visa");
   const [clrApplicant, setClrApplicant] = useState("");
@@ -112,13 +116,16 @@ export function GovModule() {
       t.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       t.agency.toLowerCase().includes(searchQuery.toLowerCase())
   );
-  const filteredClearances = govClearances.filter(
-    (c) =>
+  const filteredClearances = govClearances.filter((c) => {
+    const matchStatus = clrStatusFilter === "All" || c.status === clrStatusFilter;
+    const q = searchQuery.toLowerCase();
+    const matchSearch =
       !searchQuery.trim() ||
-      c.applicant.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.type.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.ref.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+      c.applicant.toLowerCase().includes(q) ||
+      c.type.toLowerCase().includes(q) ||
+      c.ref.toLowerCase().includes(q);
+    return matchStatus && matchSearch;
+  });
   const officialAdvisories = posts.filter((p) => p.content.startsWith("[OFFICIAL ADVISORY]"));
 
   return (
@@ -361,6 +368,23 @@ export function GovModule() {
               + Log Clearance
             </button>
           </form>
+
+          <div className="flex flex-wrap gap-1.5">
+            {(["All", "Pending", "Approved", "Flagged"] as const).map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setClrStatusFilter(st)}
+                className={`rounded-full px-3 py-1 text-xs font-medium ${
+                  clrStatusFilter === st
+                    ? "mod-btn"
+                    : "border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+                }`}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
 
           {filteredClearances.length === 0 && (
             <div className="brics-card rounded-2xl p-8 text-center text-sm text-[var(--muted)]">
@@ -699,11 +723,31 @@ export function GovModule() {
               </div>
 
               <div className="border-t border-[var(--border-subtle)] pt-3">
-                <h3 className="text-sm font-bold">
-                  Trackable Ticket Ledger & BRICS Entity Review ({takedownTickets.length})
-                </h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold">
+                    Trackable Ticket Ledger & BRICS Entity Review ({takedownTickets.length})
+                  </h3>
+                  <div className="flex flex-wrap gap-1">
+                    {(["All", "Pending BRICS Review", "Executed", "Rejected"] as const).map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setTicketStatusFilter(st)}
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                          ticketStatusFilter === st
+                            ? "mod-btn"
+                            : "border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
+                        }`}
+                      >
+                        {st === "Pending BRICS Review" ? "Pending" : st}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <div className="mt-2 max-h-72 space-y-2.5 overflow-y-auto pr-1">
-                  {takedownTickets.map((tkt) => (
+                  {takedownTickets
+                    .filter((t) => ticketStatusFilter === "All" || t.status === ticketStatusFilter)
+                    .map((tkt) => (
                     <div
                       key={tkt.id}
                       className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3"
