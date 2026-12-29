@@ -111,6 +111,15 @@ export function AiCopilotDrawer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aiPromptSeed, aiDrawerOpen]);
 
+  useEffect(() => {
+    if (!aiDrawerOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAiDrawerOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [aiDrawerOpen, setAiDrawerOpen]);
+
   const handleSend = async (customText?: string) => {
     const query = (customText ?? input).trim();
     if (!query || loading) return;
@@ -189,14 +198,25 @@ export function AiCopilotDrawer() {
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setAiDrawerOpen(false)}
-          className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
-          aria-label="Close AI Copilot"
-        >
-          <X className="h-5 w-5" />
-        </button>
+        <div className="flex items-center gap-1.5">
+          {messages.length > 1 && (
+            <button
+              type="button"
+              onClick={() => setMessages((prev) => [prev[0]])}
+              className="rounded-lg px-2 py-1 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
+            >
+              Clear
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setAiDrawerOpen(false)}
+            className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
+            aria-label="Close AI Copilot"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
       </div>
 
       <div className="flex-1 space-y-3 overflow-y-auto p-4">
