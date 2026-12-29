@@ -60,7 +60,7 @@ export function CoursesModule() {
   const [jobCompany, setJobCompany] = useState("");
   const [jobMode, setJobMode] = useState<"Remote BRICS+" | "Hybrid" | "On-Site">("Remote BRICS+");
   const [jobSchool, setJobSchool] = useState<UniversitySchool>("Trade & FinTech");
-  const [jobStipendUSD, setJobStipendUSD] = useState(1800);
+  const [jobStipendUSD, setJobStipendUSD] = useState(() => Math.round(1800 * FX_RATES[currency]));
 
   useEffect(() => {
     if (deepLink.selectedCourseId) {
@@ -699,6 +699,23 @@ export function CoursesModule() {
               </button>
             </div>
 
+            <div className="flex flex-wrap gap-2">
+              {SCHOOLS.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setSchoolFilter(s)}
+                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                    schoolFilter === s
+                      ? "mod-btn"
+                      : "border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+                  }`}
+                >
+                  {s === "All" ? "All Faculties" : `School of ${s}`}
+                </button>
+              ))}
+            </div>
+
             {jobFormOpen && (
               <form
                 onSubmit={(e) => {
@@ -708,7 +725,7 @@ export function CoursesModule() {
                     company: jobCompany,
                     mode: jobMode,
                     requiredSchool: jobSchool,
-                    stipendBaseUSD: jobStipendUSD,
+                    stipendBaseUSD: Math.round(jobStipendUSD / FX_RATES[currency]),
                   });
                   setJobTitle("");
                   setJobCompany("");
@@ -757,11 +774,12 @@ export function CoursesModule() {
                 <div className="flex gap-2">
                   <input
                     type="number"
-                    min={200}
+                    min={100}
                     value={jobStipendUSD}
-                    onChange={(e) => setJobStipendUSD(Math.max(200, Number(e.target.value)))}
-                    className="w-24 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-2 outline-none"
-                    title="Monthly Stipend (Base)"
+                    onChange={(e) => setJobStipendUSD(Math.max(100, Number(e.target.value)))}
+                    className="w-28 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-2 outline-none"
+                    title={`Monthly Stipend (${currency})`}
+                    placeholder={currency}
                   />
                   <button type="submit" className="mod-btn flex-1 rounded-xl px-3 py-2 font-semibold">
                     Post (+60 XP)

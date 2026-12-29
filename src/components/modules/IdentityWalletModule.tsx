@@ -46,6 +46,7 @@ export function IdentityWalletModule() {
     transactions,
     lifeBookings,
     refundLifeBooking,
+    confirmLifeEscrowBooking,
     rfqs,
     addFundsToWallet,
     swapCurrency,
@@ -64,6 +65,10 @@ export function IdentityWalletModule() {
 
   const [tab, setTab] = useState<"id" | "wallet" | "escrow" | "gamification">("id");
   const [txFilter, setTxFilter] = useState<string>("All");
+  const activeEscrowCount =
+    transactions.filter((t) => t.status === "Escrow Held").length +
+    lifeBookings.filter((b) => b.status === "Escrow Held").length +
+    rfqs.filter((r) => r.status === "Escrow Ready").length;
 
   useEffect(() => {
     if (deepLink.identityTab) {
@@ -105,7 +110,11 @@ export function IdentityWalletModule() {
           {[
             { id: "id" as const, label: "BricsID", icon: ShieldCheck },
             { id: "wallet" as const, label: "BricsPay", icon: Wallet },
-            { id: "escrow" as const, label: "Escrows", icon: Scale },
+            {
+              id: "escrow" as const,
+              label: activeEscrowCount > 0 ? `Escrows (${activeEscrowCount})` : "Escrows",
+              icon: Scale,
+            },
             { id: "gamification" as const, label: "Quests", icon: Trophy },
           ].map((t) => {
             const Icon = t.icon;
@@ -662,6 +671,13 @@ export function IdentityWalletModule() {
                     <div className="mt-3 flex flex-wrap gap-2">
                       <button
                         type="button"
+                        onClick={() => confirmLifeEscrowBooking(bk.id)}
+                        className="mod-btn flex-1 rounded-xl py-2 font-semibold"
+                      >
+                        Confirm Service (+25 XP)
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => refundLifeBooking(bk.id)}
                         className="rounded-xl border border-rose-500/40 px-3 py-2 font-semibold text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
                       >
@@ -674,7 +690,7 @@ export function IdentityWalletModule() {
                             `Review ${bk.category} escrow terms & cancellation protection for "${bk.title}" (Ref: ${bk.refCode}).`
                           )
                         }
-                        className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-[var(--border-subtle)] px-3 py-2 font-semibold hover:mod-border"
+                        className="inline-flex items-center justify-center gap-1 rounded-xl border border-[var(--border-subtle)] px-3 py-2 font-semibold hover:mod-border"
                       >
                         <Sparkles className="h-3.5 w-3.5 mod-text" />
                         <span>AI Mediation</span>

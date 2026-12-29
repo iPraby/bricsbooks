@@ -172,6 +172,7 @@ interface BricsContextValue extends BricsState {
     category?: LifeBooking["category"]
   ) => boolean;
   refundLifeBooking: (bookingId: string) => void;
+  confirmLifeEscrowBooking: (bookingId: string) => void;
   toggleWeddingTask: (taskId: string) => void;
   addWeddingTask: (label: string) => void;
   updateCountryPolicy: (country: BricsCountry, patch: Partial<CountryPolicy>) => void;
@@ -827,6 +828,17 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
   };
 
   const reviewTakedownTicket = (ticketId: string, decision: "Executed" | "Rejected") => {
+    const ticket = state.takedownTickets.find((t) => t.id === ticketId);
+    const notif: BricsNotification | null = ticket
+      ? {
+          id: `notif-${Date.now()}`,
+          title: `Compliance Order ${decision}: ${ticket.ticketNumber}`,
+          detail: `${ticket.requestingCountry} (${ticket.policyViolated}) reviewed by BRICS Sovereign Compliance Council.`,
+          module: "gov",
+          timestamp: "Just now",
+          read: false,
+        }
+      : null;
     setState((prev) => ({
       ...prev,
       takedownTickets: prev.takedownTickets.map((t) =>
@@ -834,6 +846,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
           ? { ...t, status: decision, updatedAt: "Just now" }
           : t
       ),
+      notifications: notif ? [notif, ...prev.notifications] : prev.notifications,
     }));
     showToast(
       decision === "Executed"
@@ -1151,9 +1164,25 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
   };
 
   const advanceRFQStatus = (rfqId: string, nextStatus: "Quoted" | "Escrow Ready") => {
+    const rfq = state.rfqs.find((r) => r.id === rfqId);
+    const notif: BricsNotification | null = rfq
+      ? {
+          id: `notif-${Date.now()}`,
+          title:
+            nextStatus === "Quoted"
+              ? `Supplier Quote Received: ${rfq.listingTitle}`
+              : `BricsPay Escrow Locked: ${rfq.listingTitle}`,
+          detail: `${rfq.quantity} units to ${rfq.destination} — status updated to ${nextStatus}.`,
+          module: nextStatus === "Escrow Ready" ? "identity" : "commerce",
+          deepLink: nextStatus === "Escrow Ready" ? { identityTab: "escrow" } : undefined,
+          timestamp: "Just now",
+          read: false,
+        }
+      : null;
     setState((prev) => ({
       ...prev,
       rfqs: prev.rfqs.map((r) => (r.id === rfqId ? { ...r, status: nextStatus } : r)),
+      notifications: notif ? [notif, ...prev.notifications] : prev.notifications,
       xp: prev.xp + (nextStatus === "Escrow Ready" ? 50 : 15),
     }));
     showToast(
@@ -1670,6 +1699,28 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
     showToast(`Refunded ${bk.amount.toLocaleString()} ${bk.currency} to BricsPay Wallet`);
   };
 
+  const confirmLifeEscrowBooking = (bookingId: string) => {
+    const bk = state.lifeBookings.find((b) => b.id === bookingId);
+    if (!bk || bk.status !== "Escrow Held") return;
+    const notif: BricsNotification = {
+      id: `notif-${Date.now()}`,
+      title: `${bk.category} Escrow Confirmed`,
+      detail: `Released escrow for "${bk.title}" (Ref: ${bk.refCode}).`,
+      module: "life",
+      timestamp: "Just now",
+      read: false,
+    };
+    setState((prev) => ({
+      ...prev,
+      lifeBookings: prev.lifeBookings.map((b) =>
+        b.id === bookingId ? { ...b, status: "Confirmed" } : b
+      ),
+      notifications: [notif, ...prev.notifications],
+      xp: prev.xp + 25,
+    }));
+    showToast(`Confirmed & released ${bk.category} escrow (+25 XP)`);
+  };
+
   const releaseEscrowTransaction = (txId: string) => {
     const tx = state.transactions.find((t) => t.id === txId);
     if (!tx || tx.status !== "Escrow Held") return;
@@ -1818,6 +1869,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
         submitStartupPitch,
         bookLifeServiceWithWallet,
         refundLifeBooking,
+        confirmLifeEscrowBooking,
         toggleWeddingTask,
         addWeddingTask,
         updateCountryPolicy,

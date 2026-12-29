@@ -1392,6 +1392,17 @@ export function SocialLiveModule() {
                   <Radio className="h-4 w-4" />
                   <span>{recording ? "Stop Rec" : "Record"}</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(window.location.href);
+                    showToast(`Copied BricsMeet invite for "${activeRoom.title}"!`);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 px-3 py-2 text-xs font-semibold hover:bg-slate-700"
+                >
+                  <Globe className="h-4 w-4 text-sky-400" />
+                  <span>Copy Invite</span>
+                </button>
               </div>
             </div>
 
