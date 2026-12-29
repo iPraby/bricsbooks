@@ -14,6 +14,7 @@ import {
   PlusCircle,
   Video,
   Globe,
+  Briefcase,
 } from "lucide-react";
 import { useBrics } from "@/context/BricsContext";
 import { COUNTRY_FLAGS, FX_RATES, formatMoney } from "@/data/mockData";
@@ -31,11 +32,14 @@ const SCHOOLS: ("All" | UniversitySchool)[] = [
 export function CoursesModule() {
   const {
     courses,
+    jobs,
     currency,
     searchQuery,
     enrollCourseWithWallet,
     toggleLessonComplete,
     publishCourse,
+    applyToJob,
+    postJob,
     createPost,
     awardXP,
     openAiWithPrompt,
@@ -47,10 +51,16 @@ export function CoursesModule() {
     showToast,
   } = useBrics();
 
-  const [tab, setTab] = useState<"catalog" | "studio" | "pathways">("catalog");
+  const [tab, setTab] = useState<"catalog" | "studio" | "pathways" | "talent">("catalog");
   const [schoolFilter, setSchoolFilter] = useState<"All" | UniversitySchool>("All");
   const [selectedCourseId, setSelectedCourseId] = useState(courses[0]?.id ?? "course-1");
   const [sharedCertIds, setSharedCertIds] = useState<Record<string, boolean>>({});
+  const [jobFormOpen, setJobFormOpen] = useState(false);
+  const [jobTitle, setJobTitle] = useState("");
+  const [jobCompany, setJobCompany] = useState("");
+  const [jobMode, setJobMode] = useState<"Remote BRICS+" | "Hybrid" | "On-Site">("Remote BRICS+");
+  const [jobSchool, setJobSchool] = useState<UniversitySchool>("Trade & FinTech");
+  const [jobStipendUSD, setJobStipendUSD] = useState(1800);
 
   useEffect(() => {
     if (deepLink.selectedCourseId) {
@@ -155,11 +165,12 @@ export function CoursesModule() {
           </p>
         </div>
 
-        <div className="grid w-full grid-cols-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-[11px] font-semibold sm:flex sm:w-auto sm:text-xs">
+        <div className="grid w-full grid-cols-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-[11px] font-semibold sm:flex sm:w-auto sm:text-xs">
           {[
             { id: "catalog" as const, label: "Catalog", icon: BookOpen },
             { id: "studio" as const, label: "Publish", icon: PlusCircle },
             { id: "pathways" as const, label: "Campus", icon: GraduationCap },
+            { id: "talent" as const, label: "Talent", icon: Briefcase },
           ].map((t) => {
             const Icon = t.icon;
             return (
@@ -653,6 +664,177 @@ export function CoursesModule() {
           </div>
         </div>
       )}
+
+      {/* TAB 4: BRICS+ TALENT & JOBS BOARD */}
+      {tab === "talent" && (() => {
+        const q = searchQuery.toLowerCase();
+        const filteredJobs = jobs.filter((j) => {
+          const matchSchool = schoolFilter === "All" || j.requiredSchool === schoolFilter;
+          const matchSearch =
+            !searchQuery.trim() ||
+            j.title.toLowerCase().includes(q) ||
+            j.company.toLowerCase().includes(q) ||
+            j.country.toLowerCase().includes(q) ||
+            j.requiredSchool.toLowerCase().includes(q);
+          return matchSchool && matchSearch;
+        });
+
+        return (
+          <div className="space-y-4">
+            <div className="brics-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
+              <div>
+                <h2 className="text-sm font-bold">
+                  BRICS+ Talent & Jobs Board (BricsLearn ↔ BricsVentures & BricsTrade)
+                </h2>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Apply to verified BRICS+ startups & exporters in 1 click with your BricsID & BricsLearn credentials
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setJobFormOpen((o) => !o)}
+                className="mod-btn rounded-xl px-3 py-1.5 text-xs font-semibold"
+              >
+                {jobFormOpen ? "Close Job Form" : "+ Post BRICS+ Role"}
+              </button>
+            </div>
+
+            {jobFormOpen && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  postJob({
+                    title: jobTitle,
+                    company: jobCompany,
+                    mode: jobMode,
+                    requiredSchool: jobSchool,
+                    stipendBaseUSD: jobStipendUSD,
+                  });
+                  setJobTitle("");
+                  setJobCompany("");
+                  setJobFormOpen(false);
+                }}
+                className="brics-card grid gap-3 rounded-2xl p-4 text-xs sm:grid-cols-2 lg:grid-cols-5"
+              >
+                <input
+                  type="text"
+                  required
+                  value={jobTitle}
+                  onChange={(e) => setJobTitle(e.target.value)}
+                  placeholder="Role Title (e.g. Export Analyst)"
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                />
+                <input
+                  type="text"
+                  required
+                  value={jobCompany}
+                  onChange={(e) => setJobCompany(e.target.value)}
+                  placeholder="Company / Startup"
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                />
+                <select
+                  value={jobSchool}
+                  onChange={(e) => setJobSchool(e.target.value as UniversitySchool)}
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                >
+                  {SCHOOLS.slice(1).map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={jobMode}
+                  onChange={(e) =>
+                    setJobMode(e.target.value as "Remote BRICS+" | "Hybrid" | "On-Site")
+                  }
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 outline-none"
+                >
+                  <option value="Remote BRICS+">Remote BRICS+</option>
+                  <option value="Hybrid">Hybrid</option>
+                  <option value="On-Site">On-Site</option>
+                </select>
+                <div className="flex gap-2">
+                  <input
+                    type="number"
+                    min={200}
+                    value={jobStipendUSD}
+                    onChange={(e) => setJobStipendUSD(Math.max(200, Number(e.target.value)))}
+                    className="w-24 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-2 outline-none"
+                    title="Monthly Stipend (Base)"
+                  />
+                  <button type="submit" className="mod-btn flex-1 rounded-xl px-3 py-2 font-semibold">
+                    Post (+60 XP)
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {filteredJobs.length === 0 ? (
+              <div className="brics-card rounded-2xl p-6 text-center text-xs text-[var(--text-secondary)]">
+                No BRICS+ Talent roles match your current faculty or search filter.
+              </div>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2">
+                {filteredJobs.map((job) => {
+                  const hasMatchingCourse = courses.some(
+                    (c) => c.enrolled && c.school === job.requiredSchool
+                  );
+                  return (
+                    <div key={job.id} className="brics-card flex flex-col justify-between rounded-2xl p-4 text-xs">
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="mod-soft rounded-lg px-2 py-0.5 font-bold">
+                            {COUNTRY_FLAGS[job.country]} {job.country} • {job.mode}
+                          </span>
+                          <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                            {formatMoney(job.stipendBaseUSD, currency)}/mo
+                          </span>
+                        </div>
+                        <h3 className="mt-2.5 text-sm font-bold">{job.title}</h3>
+                        <p className="mt-0.5 text-[var(--text-secondary)]">
+                          {job.company} • Requires{" "}
+                          <strong className="text-[var(--text-primary)]">{job.requiredSchool}</strong>
+                        </p>
+                        {hasMatchingCourse && (
+                          <div className="mt-2 inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                            <CheckCircle2 className="h-3 w-3" /> BricsLearn Credential Match
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="mt-4 flex gap-2">
+                        <button
+                          type="button"
+                          disabled={job.appliedByMe}
+                          onClick={() => applyToJob(job.id)}
+                          className={`flex-1 rounded-xl py-2 font-semibold ${
+                            job.appliedByMe
+                              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                              : "mod-btn"
+                          }`}
+                        >
+                          {job.appliedByMe ? "Applied with BricsID ✓" : "1-Click Apply (+50 XP)"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSchoolFilter(job.requiredSchool);
+                            setTab("catalog");
+                          }}
+                          className="rounded-xl border border-[var(--border-subtle)] px-3 py-2 font-semibold hover:mod-border"
+                        >
+                          View Courses
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })()}
     </div>
   );
 }

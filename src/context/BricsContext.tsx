@@ -4,6 +4,8 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import {
   BricsCountry,
   BricsIDProfile,
+  BricsJob,
+  BricsNotification,
   CartItem,
   ChatThread,
   Course,
@@ -38,8 +40,10 @@ import {
   INITIAL_CHATS,
   INITIAL_COURSES,
   INITIAL_DEALS,
+  INITIAL_JOBS,
   INITIAL_LIVE_ROOMS,
   INITIAL_NEWS,
+  INITIAL_NOTIFICATIONS,
   INITIAL_POSTS,
   INITIAL_QUESTS,
   INITIAL_TRANSACTIONS,
@@ -87,6 +91,8 @@ interface BricsState {
   cultureVote: string | null;
   echoedPosts: Record<string, boolean>;
   rewardedLessonIds: Record<string, boolean>;
+  notifications: BricsNotification[];
+  jobs: BricsJob[];
   toastMessage: string | null;
 }
 
@@ -190,6 +196,16 @@ interface BricsContextValue extends BricsState {
   swapCurrency: (from: CurrencyCode, to: CurrencyCode, amountFrom: number) => void;
   sendP2P: (recipientId: string, amount: number, currency: CurrencyCode) => void;
   releaseEscrowTransaction: (txId: string) => void;
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: () => void;
+  applyToJob: (jobId: string) => void;
+  postJob: (input: {
+    title: string;
+    company: string;
+    mode: "Remote BRICS+" | "Hybrid" | "On-Site";
+    requiredSchool: UniversitySchool;
+    stipendBaseUSD: number;
+  }) => void;
   resetDemo: () => void;
 }
 
@@ -331,6 +347,8 @@ const defaultState: Omit<BricsState, "toastMessage"> = {
   cultureVote: null,
   echoedPosts: {},
   rewardedLessonIds: {},
+  notifications: INITIAL_NOTIFICATIONS,
+  jobs: INITIAL_JOBS,
 };
 
 const BricsContext = createContext<BricsContextValue | null>(null);
@@ -1655,14 +1673,96 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
   const releaseEscrowTransaction = (txId: string) => {
     const tx = state.transactions.find((t) => t.id === txId);
     if (!tx || tx.status !== "Escrow Held") return;
+    const notif: BricsNotification = {
+      id: `notif-${Date.now()}`,
+      title: "BricsPay Escrow Released",
+      detail: `Released escrow for "${tx.title}" (${tx.amount.toLocaleString()} ${tx.currency}).`,
+      module: "identity",
+      deepLink: { identityTab: "escrow" },
+      timestamp: "Just now",
+      read: false,
+    };
     setState((prev) => ({
       ...prev,
       transactions: prev.transactions.map((t) =>
         t.id === txId ? { ...t, status: "Completed" } : t
       ),
+      notifications: [notif, ...prev.notifications],
       xp: prev.xp + 25,
     }));
     showToast(`Escrow released for "${tx.title}" (+25 XP)`);
+  };
+
+  const markNotificationRead = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((n) =>
+        n.id === id ? { ...n, read: true } : n
+      ),
+    }));
+  };
+
+  const markAllNotificationsRead = () => {
+    setState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((n) => ({ ...n, read: true })),
+    }));
+    showToast("All notifications marked as read");
+  };
+
+  const applyToJob = (jobId: string) => {
+    const job = state.jobs.find((j) => j.id === jobId);
+    if (!job || job.appliedByMe) return;
+    const notif: BricsNotification = {
+      id: `notif-${Date.now()}`,
+      title: `Application Sent: ${job.title}`,
+      detail: `Verified BricsID & BricsLearn credentials shared with ${job.company}.`,
+      module: "courses",
+      timestamp: "Just now",
+      read: false,
+    };
+    setState((prev) => ({
+      ...prev,
+      jobs: prev.jobs.map((j) => (j.id === jobId ? { ...j, appliedByMe: true } : j)),
+      notifications: [notif, ...prev.notifications],
+      xp: prev.xp + 50,
+    }));
+    showToast(`Applied to ${job.company} with BricsID! (+50 XP)`);
+  };
+
+  const postJob = (input: {
+    title: string;
+    company: string;
+    mode: "Remote BRICS+" | "Hybrid" | "On-Site";
+    requiredSchool: UniversitySchool;
+    stipendBaseUSD: number;
+  }) => {
+    if (!input.title.trim() || !input.company.trim()) return;
+    const newJob: BricsJob = {
+      id: `job-${Date.now()}`,
+      title: input.title.trim(),
+      company: input.company.trim(),
+      country: state.bricsId.country,
+      mode: input.mode,
+      requiredSchool: input.requiredSchool,
+      stipendBaseUSD: Math.max(200, input.stipendBaseUSD),
+      verifiedByBricsId: state.bricsId.kycStatus === "Verified",
+    };
+    const notif: BricsNotification = {
+      id: `notif-${Date.now()}`,
+      title: `New Role Live: ${newJob.title}`,
+      detail: `${newJob.company} (${newJob.country}) posted a BRICS+ Talent role.`,
+      module: "courses",
+      timestamp: "Just now",
+      read: false,
+    };
+    setState((prev) => ({
+      ...prev,
+      jobs: [newJob, ...prev.jobs],
+      notifications: [notif, ...prev.notifications],
+      xp: prev.xp + 60,
+    }));
+    showToast(`Posted "${newJob.title}" to BRICS+ Talent Board (+60 XP)`);
   };
 
   const resetDemo = () => {
@@ -1736,6 +1836,10 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
         swapCurrency,
         sendP2P,
         releaseEscrowTransaction,
+        markNotificationRead,
+        markAllNotificationsRead,
+        applyToJob,
+        postJob,
         clearAiPromptSeed,
         resetDemo,
       }}

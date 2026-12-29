@@ -25,6 +25,7 @@ import {
   Trash2,
   Plus,
   Minus,
+  Bell,
 } from "lucide-react";
 import { useBrics } from "@/context/BricsContext";
 import { CurrencyCode, PrimarySection, UserRole } from "@/types/brics";
@@ -128,6 +129,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     cart,
     updateCartQty,
     checkoutCartWithWallet,
+    notifications,
+    markNotificationRead,
+    markAllNotificationsRead,
     geminiApiKey,
     setGeminiApiKey,
     resetDemo,
@@ -136,6 +140,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const settingsDialogRef = useRef<HTMLDialogElement>(null);
   const cartDialogRef = useRef<HTMLDialogElement>(null);
+  const notifDialogRef = useRef<HTMLDialogElement>(null);
   const [themePref, setThemePref] = useState<"light dark" | "light" | "dark">("light");
 
   useEffect(() => {
@@ -172,9 +177,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
     const c1 = attachFallback(settingsDialogRef.current);
     const c2 = attachFallback(cartDialogRef.current);
+    const c3 = attachFallback(notifDialogRef.current);
     return () => {
       c1?.();
       c2?.();
+      c3?.();
     };
   }, []);
 
@@ -329,6 +336,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <ShieldCheck className="h-3.5 w-3.5" />
               <span>BricsID: {bricsId.kycStatus}</span>
+            </button>
+
+            {/* Notifications Button */}
+            <button
+              type="button"
+              onClick={() => notifDialogRef.current?.showModal()}
+              className="relative rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2 hover:border-teal-600"
+              aria-label="Open Notifications"
+            >
+              <Bell className="h-4 w-4" />
+              {notifications.filter((n) => !n.read).length > 0 && (
+                <span className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-rose-600 text-[10px] font-bold text-white">
+                  {notifications.filter((n) => !n.read).length}
+                </span>
+              )}
             </button>
 
             {/* Cart Button */}
@@ -569,6 +591,71 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {toastMessage}
         </div>
       )}
+
+      {/* Notifications Dialog */}
+      <dialog
+        ref={notifDialogRef}
+        {...({ closedby: "any" } as React.HTMLAttributes<HTMLDialogElement>)}
+        aria-labelledby="notif-dialog-title"
+        className="m-auto w-full max-w-md rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0 text-[var(--text-primary)] shadow-2xl"
+      >
+        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5">
+          <h2 id="notif-dialog-title" className="text-base font-bold">
+            Activity & Alerts ({notifications.filter((n) => !n.read).length} unread)
+          </h2>
+          <div className="flex items-center gap-2">
+            {notifications.some((n) => !n.read) && (
+              <button
+                type="button"
+                onClick={markAllNotificationsRead}
+                className="rounded-lg px-2 py-1 text-xs font-semibold text-teal-600 hover:bg-[var(--bg-elevated)] dark:text-teal-400"
+              >
+                Mark all read
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => notifDialogRef.current?.close()}
+              className="rounded-lg p-1 hover:bg-[var(--bg-elevated)]"
+              aria-label="Close Notifications"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+        <div className="max-h-96 space-y-2 overflow-y-auto p-4">
+          {notifications.length === 0 ? (
+            <p className="py-6 text-center text-sm text-[var(--text-secondary)]">
+              No notifications yet.
+            </p>
+          ) : (
+            notifications.map((n) => (
+              <button
+                key={n.id}
+                type="button"
+                onClick={() => {
+                  markNotificationRead(n.id);
+                  notifDialogRef.current?.close();
+                  navigateTo(n.module, n.deepLink);
+                }}
+                className={`w-full rounded-xl border p-3 text-left transition ${
+                  n.read
+                    ? "border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 opacity-80"
+                    : "border-teal-500/40 bg-teal-500/10"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                  <span>{n.title}</span>
+                  <span className="shrink-0 text-[10px] font-medium text-[var(--text-secondary)]">
+                    {n.timestamp}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">{n.detail}</p>
+              </button>
+            ))
+          )}
+        </div>
+      </dialog>
 
       {/* Cart Dialog */}
       <dialog

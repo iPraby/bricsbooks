@@ -82,7 +82,7 @@ export interface GovClearance {
 
 export interface DeepLinkTarget {
   socialTab?: "feed" | "creators" | "live" | "chat";
-  identityTab?: "id" | "wallet" | "gamification";
+  identityTab?: "id" | "wallet" | "escrow" | "gamification";
   selectedCourseId?: string;
   selectedChatAuthor?: string;
   selectedRoomId?: string;
@@ -336,4 +336,26 @@ export interface TakedownTicket {
   updatedAt: string;
   appealNote?: string;
   appealStatus?: "None" | "Submitted" | "Reinstated";
+}
+
+export interface BricsNotification {
+  id: string;
+  title: string;
+  detail: string;
+  module: PrimarySection;
+  deepLink?: DeepLinkTarget;
+  timestamp: string;
+  read: boolean;
+}
+
+export interface BricsJob {
+  id: string;
+  title: string;
+  company: string;
+  country: BricsCountry;
+  mode: "Remote BRICS+" | "Hybrid" | "On-Site";
+  requiredSchool: UniversitySchool;
+  stipendBaseUSD: number;
+  verifiedByBricsId: boolean;
+  appliedByMe?: boolean;
 }

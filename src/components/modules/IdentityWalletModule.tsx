@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   Sparkles,
   Fingerprint,
+  Scale,
 } from "lucide-react";
 import { useBrics } from "@/context/BricsContext";
 import {
@@ -43,6 +44,9 @@ export function IdentityWalletModule() {
     advanceKycStep,
     walletBalances,
     transactions,
+    lifeBookings,
+    refundLifeBooking,
+    rfqs,
     addFundsToWallet,
     swapCurrency,
     sendP2P,
@@ -52,12 +56,13 @@ export function IdentityWalletModule() {
     quests,
     redeemXpToWallet,
     setActiveSection,
+    navigateTo,
     deepLink,
     clearDeepLink,
     openAiWithPrompt,
   } = useBrics();
 
-  const [tab, setTab] = useState<"id" | "wallet" | "gamification">("id");
+  const [tab, setTab] = useState<"id" | "wallet" | "escrow" | "gamification">("id");
   const [txFilter, setTxFilter] = useState<string>("All");
 
   useEffect(() => {
@@ -96,10 +101,11 @@ export function IdentityWalletModule() {
             Sovereign digital identity, instant zero-spread BRICS+ FX wallet, and gamified XP quests
           </p>
         </div>
-        <div className="grid w-full grid-cols-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-[11px] font-semibold sm:flex sm:w-auto sm:text-xs">
+        <div className="grid w-full grid-cols-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-[11px] font-semibold sm:flex sm:w-auto sm:text-xs">
           {[
             { id: "id" as const, label: "BricsID", icon: ShieldCheck },
             { id: "wallet" as const, label: "BricsPay", icon: Wallet },
+            { id: "escrow" as const, label: "Escrows", icon: Scale },
             { id: "gamification" as const, label: "Quests", icon: Trophy },
           ].map((t) => {
             const Icon = t.icon;
@@ -570,7 +576,158 @@ export function IdentityWalletModule() {
         </div>
       )}
 
-      {/* TAB 3: GAMIFICATION & QUESTS */}
+      {/* TAB 3: UNIFIED ESCROW & DISPUTE RESOLUTION HUB */}
+      {tab === "escrow" && (() => {
+        const heldTx = transactions.filter((t) => t.status === "Escrow Held");
+        const heldBookings = lifeBookings.filter((b) => b.status === "Escrow Held");
+        const escrowRfqs = rfqs.filter((r) => r.status === "Escrow Ready");
+        const totalEscrows = heldTx.length + heldBookings.length + escrowRfqs.length;
+
+        return (
+          <div className="space-y-4">
+            <div className="brics-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-5">
+              <div>
+                <h2 className="text-base font-bold">
+                  Unified BricsPay Escrow & AI Dispute Resolution Hub
+                </h2>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Track all cross-border B2B trade, surgical, wedding & P2P escrows in one sovereign ledger
+                </p>
+              </div>
+              <span className="mod-soft rounded-full px-3 py-1 text-xs font-bold">
+                {totalEscrows} Active {totalEscrows === 1 ? "Escrow" : "Escrows"}
+              </span>
+            </div>
+
+            {totalEscrows === 0 ? (
+              <div className="brics-card rounded-2xl p-6 text-center text-xs text-[var(--text-secondary)]">
+                No active escrows right now. Lock a B2B RFQ in BricsTrade or book a BricsCare / BricsCelebrations escrow to track it here.
+              </div>
+            ) : (
+              <div className="grid gap-4 lg:grid-cols-2">
+                {heldTx.map((tx) => (
+                  <div key={tx.id} className="brics-card rounded-2xl p-4 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="mod-soft rounded-lg px-2 py-0.5 font-bold">
+                        BricsPay Wallet Escrow
+                      </span>
+                      <span className="rounded-lg bg-amber-500/15 px-2 py-0.5 font-bold text-amber-700 dark:text-amber-300">
+                        {tx.status}
+                      </span>
+                    </div>
+                    <div className="mt-2 text-sm font-bold">{tx.title}</div>
+                    <div className="mt-1 text-[var(--text-secondary)]">
+                      Locked: {CURRENCY_SYMBOLS[tx.currency]}
+                      {tx.amount.toLocaleString()} {tx.currency} • {tx.timestamp}
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => releaseEscrowTransaction(tx.id)}
+                        className="mod-btn flex-1 rounded-xl py-2 font-semibold"
+                      >
+                        Release Milestone (+25 XP)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openAiWithPrompt(
+                            `Run AI Escrow & Dispute Mediation check on "${tx.title}" (${tx.amount} ${tx.currency}).`
+                          )
+                        }
+                        className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] px-3 py-2 font-semibold hover:mod-border"
+                      >
+                        <Sparkles className="h-3.5 w-3.5 mod-text" />
+                        <span>AI Mediation</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+
+                {heldBookings.map((bk) => (
+                  <div key={bk.id} className="brics-card rounded-2xl p-4 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="mod-soft rounded-lg px-2 py-0.5 font-bold">
+                        {bk.category} Escrow
+                      </span>
+                      <span className="rounded-lg bg-amber-500/15 px-2 py-0.5 font-bold text-amber-700 dark:text-amber-300">
+                        {bk.status}
+                      </span>
+                    </div>
+                    <div className="mt-2 text-sm font-bold">{bk.title}</div>
+                    <div className="mt-1 text-[var(--text-secondary)]">
+                      Ref: <span className="font-mono font-semibold">{bk.refCode}</span> •{" "}
+                      {bk.amount.toLocaleString()} {bk.currency}
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => refundLifeBooking(bk.id)}
+                        className="rounded-xl border border-rose-500/40 px-3 py-2 font-semibold text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
+                      >
+                        Cancel & Refund
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openAiWithPrompt(
+                            `Review ${bk.category} escrow terms & cancellation protection for "${bk.title}" (Ref: ${bk.refCode}).`
+                          )
+                        }
+                        className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-[var(--border-subtle)] px-3 py-2 font-semibold hover:mod-border"
+                      >
+                        <Sparkles className="h-3.5 w-3.5 mod-text" />
+                        <span>AI Mediation</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+
+                {escrowRfqs.map((r) => (
+                  <div key={r.id} className="brics-card rounded-2xl p-4 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="mod-soft rounded-lg px-2 py-0.5 font-bold">
+                        BricsTrade B2B Escrow
+                      </span>
+                      <span className="rounded-lg bg-emerald-500/15 px-2 py-0.5 font-bold text-emerald-700 dark:text-emerald-300">
+                        {r.status}
+                      </span>
+                    </div>
+                    <div className="mt-2 text-sm font-bold">{r.listingTitle}</div>
+                    <div className="mt-1 text-[var(--text-secondary)]">
+                      Qty: {r.quantity} • Total: {formatMoney(r.targetPriceUSD * r.quantity, currency)} •{" "}
+                      {COUNTRY_FLAGS[r.destination]} {r.destination}
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => navigateTo("commerce")}
+                        className="mod-btn flex-1 rounded-xl py-2 font-semibold"
+                      >
+                        Open in BricsTrade
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openAiWithPrompt(
+                            `Audit B2B Bill of Lading & Escrow release checklist for "${r.listingTitle}" (${r.quantity} units to ${r.destination}).`
+                          )
+                        }
+                        className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] px-3 py-2 font-semibold hover:mod-border"
+                      >
+                        <Sparkles className="h-3.5 w-3.5 mod-text" />
+                        <span>AI Audit</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+      {/* TAB 4: GAMIFICATION & QUESTS */}
       {tab === "gamification" && (
         <div className="grid gap-5 lg:grid-cols-3">
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
