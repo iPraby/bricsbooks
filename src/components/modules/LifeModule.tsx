@@ -137,6 +137,9 @@ export function LifeModule() {
 
   const [tab, setTab] = useState<"care" | "flights" | "trip" | "wedding" | "bookings">("care");
   const [specialtyFilter, setSpecialtyFilter] = useState("All");
+  const [passCategoryFilter, setPassCategoryFilter] = useState<
+    "All" | "BricsCare" | "BricsFlights" | "BricsTrip" | "BricsCelebrations"
+  >("All");
   const [flightPassengers, setFlightPassengers] = useState<number>(1);
   const [newWeddingTask, setNewWeddingTask] = useState("");
 
@@ -894,44 +897,73 @@ export function LifeModule() {
             <div className="mt-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 text-center text-xs text-[var(--text-secondary)]">
               No bookings yet. Book a hospital escrow, flight, trip bundle, or wedding deposit to see your digital pass here!
             </div>
-          ) : (
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {lifeBookings.map((bk) => (
-                <div
-                  key={bk.id}
-                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 text-xs"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="mod-soft rounded-lg px-2 py-0.5 font-bold">{bk.category}</span>
-                    <span className="rounded-lg bg-emerald-500/15 px-2 py-0.5 font-bold text-emerald-700 dark:text-emerald-300">
-                      {bk.status}
-                    </span>
-                  </div>
-                  <div className="mt-2 text-sm font-bold">{bk.title}</div>
-                  <div className="mt-1 flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
-                    <span className="font-mono font-semibold">Ref: {bk.refCode}</span>
-                    <span className="font-bold text-[var(--text-primary)]">
-                      {bk.amount.toLocaleString()} {bk.currency}
-                    </span>
-                  </div>
-                  <div className="mt-2 flex items-center justify-between text-[10px] text-[var(--text-secondary)]">
-                    <span>
-                      Booked {bk.bookedAt} • Verified with BricsID
-                    </span>
-                    {bk.status !== "Refunded" && (
-                      <button
-                        type="button"
-                        onClick={() => refundLifeBooking(bk.id)}
-                        className="rounded-lg border border-rose-500/35 px-2 py-0.5 font-semibold text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
-                      >
-                        Cancel & Refund
-                      </button>
-                    )}
-                  </div>
+          ) : (() => {
+            const filteredPasses = lifeBookings.filter(
+              (b) => passCategoryFilter === "All" || b.category === passCategoryFilter
+            );
+            return (
+              <div className="mt-4 space-y-3">
+                <div className="flex flex-wrap gap-1.5">
+                  {(["All", "BricsCare", "BricsFlights", "BricsTrip", "BricsCelebrations"] as const).map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setPassCategoryFilter(cat)}
+                      className={`rounded-full px-3 py-1 text-xs font-medium ${
+                        passCategoryFilter === cat
+                          ? "mod-btn"
+                          : "border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
                 </div>
-              ))}
-            </div>
-          )}
+                {filteredPasses.length === 0 ? (
+                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 text-center text-xs text-[var(--text-secondary)]">
+                    No {passCategoryFilter} passes yet.
+                  </div>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {filteredPasses.map((bk) => (
+                      <div
+                        key={bk.id}
+                        className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 text-xs"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="mod-soft rounded-lg px-2 py-0.5 font-bold">{bk.category}</span>
+                          <span className="rounded-lg bg-emerald-500/15 px-2 py-0.5 font-bold text-emerald-700 dark:text-emerald-300">
+                            {bk.status}
+                          </span>
+                        </div>
+                        <div className="mt-2 text-sm font-bold">{bk.title}</div>
+                        <div className="mt-1 flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
+                          <span className="font-mono font-semibold">Ref: {bk.refCode}</span>
+                          <span className="font-bold text-[var(--text-primary)]">
+                            {bk.amount.toLocaleString()} {bk.currency}
+                          </span>
+                        </div>
+                        <div className="mt-2 flex items-center justify-between text-[10px] text-[var(--text-secondary)]">
+                          <span>
+                            Booked {bk.bookedAt} • Verified with BricsID
+                          </span>
+                          {bk.status !== "Refunded" && (
+                            <button
+                              type="button"
+                              onClick={() => refundLifeBooking(bk.id)}
+                              className="rounded-lg border border-rose-500/35 px-2 py-0.5 font-semibold text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
+                            >
+                              Cancel & Refund
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
       )}
     </div>
