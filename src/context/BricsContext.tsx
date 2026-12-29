@@ -374,7 +374,13 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        setState((prev) => ({ ...prev, ...parsed, toastMessage: null }));
+        setState((prev) => ({
+          ...prev,
+          ...parsed,
+          bricsId: { ...defaultState.bricsId, ...(parsed.bricsId ?? {}) },
+          walletBalances: { ...defaultState.walletBalances, ...(parsed.walletBalances ?? {}) },
+          toastMessage: null,
+        }));
       }
     } catch {
       // ignore corrupted storage
@@ -1706,6 +1712,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({
       ...prev,
       liveRooms: [newRoom, ...prev.liveRooms],
+      roleOnboardingCompleted: { ...prev.roleOnboardingCompleted, "edu-3": true },
       xp: prev.xp + 60,
     }));
     showToast(`Live Room "${newRoom.title}" is now LIVE (+60 XP)`);
