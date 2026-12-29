@@ -359,3 +359,10 @@ export interface BricsJob {
   verifiedByBricsId: boolean;
   appliedByMe?: boolean;
 }
+
+export interface RoleOffboardRecord {
+  role: UserRole;
+  reason: string;
+  handoverTo?: string;
+  offboardedAt: string;
+}

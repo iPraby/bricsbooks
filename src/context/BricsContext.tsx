@@ -31,6 +31,7 @@ import {
   CountryPolicy,
   TakedownTicket,
   GovDepartment,
+  RoleOffboardRecord,
 } from "@/types/brics";
 import {
   COUNTRY_CODES,
@@ -93,6 +94,8 @@ interface BricsState {
   rewardedLessonIds: Record<string, boolean>;
   notifications: BricsNotification[];
   jobs: BricsJob[];
+  roleOnboardingCompleted: Record<string, boolean>;
+  offboardedRoles: Partial<Record<UserRole, RoleOffboardRecord>>;
   toastMessage: string | null;
 }
 
@@ -207,6 +210,9 @@ interface BricsContextValue extends BricsState {
     requiredSchool: UniversitySchool;
     stipendBaseUSD: number;
   }) => void;
+  toggleOnboardingStep: (stepKey: string) => void;
+  offboardRole: (role: UserRole, reason: string, handoverTo?: string) => void;
+  reactivateRole: (role: UserRole) => void;
   resetDemo: () => void;
 }
 
@@ -350,6 +356,8 @@ const defaultState: Omit<BricsState, "toastMessage"> = {
   rewardedLessonIds: {},
   notifications: INITIAL_NOTIFICATIONS,
   jobs: INITIAL_JOBS,
+  roleOnboardingCompleted: {},
+  offboardedRoles: {},
 };
 
 const BricsContext = createContext<BricsContextValue | null>(null);
@@ -1816,6 +1824,80 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
     showToast(`Posted "${newJob.title}" to BRICS+ Talent Board (+60 XP)`);
   };
 
+  const toggleOnboardingStep = (stepKey: string) => {
+    const alreadyDone = Boolean(state.roleOnboardingCompleted[stepKey]);
+    setState((prev) => ({
+      ...prev,
+      roleOnboardingCompleted: {
+        ...prev.roleOnboardingCompleted,
+        [stepKey]: !alreadyDone,
+      },
+      xp: prev.xp + (alreadyDone ? 0 : 30),
+    }));
+    if (!alreadyDone) {
+      showToast("Onboarding step completed (+30 XP)");
+    }
+  };
+
+  const offboardRole = (targetRole: UserRole, reason: string, handoverTo?: string) => {
+    const record: RoleOffboardRecord = {
+      role: targetRole,
+      reason: reason.trim() || "Voluntary role deactivation",
+      handoverTo: handoverTo?.trim() || undefined,
+      offboardedAt: new Date().toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }),
+    };
+    const notif: BricsNotification = {
+      id: `notif-${Date.now()}`,
+      title: `Role Offboarded: ${targetRole}`,
+      detail: handoverTo?.trim()
+        ? `Authority handed over to ${handoverTo.trim()}. Reason: ${record.reason}.`
+        : `Clean exit completed for ${targetRole} role. Reason: ${record.reason}.`,
+      module: "identity",
+      deepLink: { identityTab: "id" },
+      timestamp: "Just now",
+      read: false,
+    };
+    setState((prev) => ({
+      ...prev,
+      offboardedRoles: { ...prev.offboardedRoles, [targetRole]: record },
+      role: prev.role === targetRole && targetRole !== "Citizen" ? "Citizen" : prev.role,
+      activeSection:
+        prev.role === targetRole && targetRole !== "Citizen" ? "social" : prev.activeSection,
+      notifications: [notif, ...prev.notifications],
+    }));
+    showToast(
+      targetRole !== "Citizen"
+        ? `Offboarded ${targetRole} role cleanly — switched to Citizen workspace`
+        : "Citizen account offboarding record saved & data snapshot ready"
+    );
+  };
+
+  const reactivateRole = (targetRole: UserRole) => {
+    const notif: BricsNotification = {
+      id: `notif-${Date.now()}`,
+      title: `Role Reactivated: ${targetRole}`,
+      detail: `Your ${targetRole} workspace & BricsID permissions are active again.`,
+      module: "identity",
+      deepLink: { identityTab: "id" },
+      timestamp: "Just now",
+      read: false,
+    };
+    setState((prev) => {
+      const next = { ...prev.offboardedRoles };
+      delete next[targetRole];
+      return {
+        ...prev,
+        offboardedRoles: next,
+        notifications: [notif, ...prev.notifications],
+      };
+    });
+    showToast(`Reactivated ${targetRole} role!`);
+  };
+
   const resetDemo = () => {
     try {
       localStorage.removeItem(STORAGE_KEY);
@@ -1892,6 +1974,9 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
         markAllNotificationsRead,
         applyToJob,
         postJob,
+        toggleOnboardingStep,
+        offboardRole,
+        reactivateRole,
         clearAiPromptSeed,
         resetDemo,
       }}

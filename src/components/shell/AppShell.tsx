@@ -132,6 +132,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     notifications,
     markNotificationRead,
     markAllNotificationsRead,
+    roleOnboardingCompleted,
+    offboardedRoles,
+    reactivateRole,
     geminiApiKey,
     setGeminiApiKey,
     resetDemo,
@@ -543,6 +546,54 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     </span>
                   </div>
                 </div>
+                {(() => {
+                  const offRecord = offboardedRoles[role];
+                  const prefixMap: Record<UserRole, string> = {
+                    Citizen: "cit-",
+                    Merchant: "mer-",
+                    Educator: "edu-",
+                    Investor: "inv-",
+                    Government: "gov-",
+                  };
+                  const prefix = prefixMap[role];
+                  const doneCount = [1, 2, 3].filter(
+                    (n) => roleOnboardingCompleted[`${prefix}${n}`]
+                  ).length;
+                  if (offRecord) {
+                    return (
+                      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2 text-xs">
+                        <span className="font-semibold text-amber-800 dark:text-amber-300">
+                          {role} Role Offboarded ({offRecord.offboardedAt}) • {offRecord.reason}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => reactivateRole(role)}
+                          className="mod-btn rounded-lg px-2.5 py-1 text-[11px] font-bold"
+                        >
+                          Reactivate {role}
+                        </button>
+                      </div>
+                    );
+                  }
+                  if (doneCount < 3) {
+                    return (
+                      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 px-3.5 py-2 text-xs">
+                        <span className="text-[var(--text-secondary)]">
+                          <strong className="text-[var(--text-primary)]">{role} Onboarding:</strong>{" "}
+                          {doneCount}/3 steps complete (+30 XP per step)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => navigateTo("identity", { identityTab: "id" })}
+                          className="mod-border mod-soft rounded-lg border px-2.5 py-1 text-[11px] font-semibold"
+                        >
+                          Open Checklist & Offboarding →
+                        </button>
+                      </div>
+                    );
+                  }
+                  return null;
+                })()}
                 {children}
               </main>
 
