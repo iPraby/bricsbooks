@@ -15,3 +15,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Bricsbooks Token-Saving Lookup Protocol
+
+1. **Read `MASTER_INDEX.md` first** before exploring or editing `src/` — it maps every feature, exported symbol, `BricsContext` action, module tab, deployment stage, and project rule with exact line ranges.
+2. **Use targeted line-slice reads** (`StartLine` / `EndLine` from `MASTER_INDEX.md`) instead of reading entire large files (`BricsContext.tsx`, `SocialLiveModule.tsx`, etc.).
+3. **Never scan generated/vendor directories**: ignore `node_modules/`, `.next/`, and `out/`.
+4. **Check `CHANGELOG.md`** for milestone/commit history instead of running verbose `git log` diffs.
+5. **Keep the index fresh**: run `npm run index` after adding, moving, or refactoring files/functions, and always follow Stage 2 checks before deploying.
+
