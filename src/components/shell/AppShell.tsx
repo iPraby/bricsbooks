@@ -322,7 +322,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               {ROLES.map((r) => (
                 <option key={r} value={r}>
-                  Role: {r}
+                  Role: {r}{offboardedRoles[r] ? " (Offboarded)" : ""}
                 </option>
               ))}
             </select>
@@ -537,7 +537,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     >
                       {ROLES.map((r) => (
                         <option key={r} value={r}>
-                          Role: {r}
+                          Role: {r}{offboardedRoles[r] ? " (Offboarded)" : ""}
                         </option>
                       ))}
                     </select>

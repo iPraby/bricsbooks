@@ -649,6 +649,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
           ...prev.countryPolicies,
           [country]: { ...current, ...patch },
         },
+        roleOnboardingCompleted: { ...prev.roleOnboardingCompleted, "gov-2": true },
       };
     });
     showToast(`Updated ${country} Sovereign Trade & Education Policy`);
@@ -658,6 +659,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({
       ...prev,
       bricsId: { ...prev.bricsId, govDepartment: dept },
+      roleOnboardingCompleted: { ...prev.roleOnboardingCompleted, "gov-1": true },
     }));
     showToast(`Active Government Department: ${dept}`);
   };
@@ -666,6 +668,7 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({
       ...prev,
       bricsId: { ...prev.bricsId, govTier: tier, govGrade: grade },
+      roleOnboardingCompleted: { ...prev.roleOnboardingCompleted, "gov-1": true },
     }));
   };
 
@@ -1516,6 +1519,13 @@ export function BricsProvider({ children }: { children: React.ReactNode }) {
           kycStatus: "Verified",
           trustScore: 96,
           biometricLinked: true,
+        },
+        roleOnboardingCompleted: {
+          ...prev.roleOnboardingCompleted,
+          "cit-1": true,
+          "mer-1": true,
+          "edu-1": true,
+          "inv-1": true,
         },
         quests,
         xp: prev.xp + 250,

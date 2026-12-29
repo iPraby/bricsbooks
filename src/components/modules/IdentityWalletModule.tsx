@@ -112,6 +112,8 @@ export function IdentityWalletModule() {
   const [offboardReason, setOffboardReason] = useState("");
   const [handoverTo, setHandoverTo] = useState("Deputy Secretary • Sovereign Desk");
   const [ackEducatorArchive, setAckEducatorArchive] = useState(false);
+  const [ackMerchantExit, setAckMerchantExit] = useState(false);
+  const [ackInvestorExit, setAckInvestorExit] = useState(false);
   const activeEscrowCount =
     transactions.filter((t) => t.status === "Escrow Held").length +
     lifeBookings.filter((b) => b.status === "Escrow Held").length +
@@ -448,7 +450,16 @@ export function IdentityWalletModule() {
             const hasEscrowBlocker = activeEscrowCount > 0;
             const needsHandover = role === "Government" && pendingTickets > 0 && !handoverTo.trim();
             const needsCourseAck = role === "Educator" && myCourses > 0 && !ackEducatorArchive;
-            const blocked = hasEscrowBlocker || needsHandover || needsCourseAck;
+            const needsMerchantAck =
+              role === "Merchant" && (openRfqs > 0 || pendingOrders > 0) && !ackMerchantExit;
+            const needsInvestorAck =
+              role === "Investor" && committedDeals > 0 && !ackInvestorExit;
+            const blocked =
+              hasEscrowBlocker ||
+              needsHandover ||
+              needsCourseAck ||
+              needsMerchantAck ||
+              needsInvestorAck;
 
             const handleExportSnapshot = () => {
               const snapshot = {
@@ -531,16 +542,46 @@ export function IdentityWalletModule() {
                       </div>
 
                       {role === "Merchant" && (
-                        <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
-                          <span>Open RFQs / Pending Retail Orders</span>
-                          <span>{openRfqs} RFQs • {pendingOrders} Orders</span>
-                        </div>
+                        <>
+                          <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
+                            <span>Open RFQs / Pending Retail Orders</span>
+                            <span>{openRfqs} RFQs • {pendingOrders} Orders</span>
+                          </div>
+                          {(openRfqs > 0 || pendingOrders > 0) && (
+                            <label className="mt-1 flex cursor-pointer items-center gap-2 pt-1">
+                              <input
+                                type="checkbox"
+                                checked={ackMerchantExit}
+                                onChange={(e) => setAckMerchantExit(e.target.checked)}
+                                className="accent-orange-600"
+                              />
+                              <span>
+                                Acknowledge settlement / handover of {openRfqs} RFQ(s) & {pendingOrders} order(s)
+                              </span>
+                            </label>
+                          )}
+                        </>
                       )}
                       {role === "Investor" && (
-                        <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
-                          <span>Active Deal Room Soft-Commits</span>
-                          <span>{committedDeals} Deal(s)</span>
-                        </div>
+                        <>
+                          <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
+                            <span>Active Deal Room Soft-Commits</span>
+                            <span>{committedDeals} Deal(s)</span>
+                          </div>
+                          {committedDeals > 0 && (
+                            <label className="mt-1 flex cursor-pointer items-center gap-2 pt-1">
+                              <input
+                                type="checkbox"
+                                checked={ackInvestorExit}
+                                onChange={(e) => setAckInvestorExit(e.target.checked)}
+                                className="accent-emerald-600"
+                              />
+                              <span>
+                                Acknowledge Deal Room exit notice for {committedDeals} soft-commit(s)
+                              </span>
+                            </label>
+                          )}
+                        </>
                       )}
                       {role === "Educator" && myCourses > 0 && (
                         <label className="mt-1 flex cursor-pointer items-center gap-2 pt-1">

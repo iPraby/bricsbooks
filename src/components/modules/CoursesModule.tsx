@@ -82,10 +82,11 @@ export function CoursesModule() {
   useEffect(() => {
     const prev = prevCurrencyRef.current;
     if (prev !== currency) {
+      const ratio = FX_RATES[currency] / FX_RATES[prev];
       if (newPriceLocal > 0) {
-        const ratio = FX_RATES[currency] / FX_RATES[prev];
         setNewPriceLocal((v) => Math.max(0, Math.round(v * ratio)));
       }
+      setJobStipendUSD((v) => Math.max(100, Math.round(v * ratio)));
       prevCurrencyRef.current = currency;
     }
   }, [currency, newPriceLocal]);
